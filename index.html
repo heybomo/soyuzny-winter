@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-winter="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' data:; frame-src 'none'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="description" content="Интерактивный макет сайта «Союзного» с эфирной анимацией WARM и снегом на обложках выпусков.">
+  <title>Союзный — макет зимнего оформления</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="winter.css">
+  <script>
+    try {
+      if(localStorage.getItem('soyuzny.winter')==='off') document.documentElement.dataset.winter='off';
+      if(localStorage.getItem('soyuzny.skin')==='light') document.documentElement.dataset.theme='light';
+    } catch {}
+  </script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" focusable="false"><defs>
+    <symbol id="sz-sign" viewBox="0 0 319 56">
+			<path d="M267.043 45.007H258.719V10.323H266.745V33.462L281.015 10.323H289.29V45.007H281.262V21.868L267.043 45.007Z" fill="currentColor"></path>
+			<path d="M228.695 45.007H215.169V10.323H223.394V21.422H229.439C231.718 21.422 233.667 21.703 235.285 22.264C236.937 22.793 238.275 23.569 239.299 24.593C240.356 25.584 241.132 26.773 241.627 28.161C242.123 29.548 242.371 31.067 242.371 32.719V33.016C242.371 35.064 242.024 36.848 241.33 38.367C240.669 39.854 239.728 41.093 238.506 42.083C237.317 43.074 235.88 43.818 234.195 44.313C232.511 44.776 230.677 45.007 228.695 45.007ZM223.146 27.962V38.12H228.051C229.042 38.12 229.901 38.021 230.628 37.822C231.388 37.591 232.032 37.261 232.56 36.831C233.089 36.402 233.485 35.89 233.749 35.296C234.014 34.668 234.146 33.958 234.146 33.165V32.868C234.146 31.91 233.98 31.117 233.65 30.489C233.353 29.862 232.924 29.366 232.362 29.003C231.801 28.607 231.123 28.342 230.331 28.21C229.538 28.045 228.679 27.962 227.754 27.962H223.146ZM253.866 45.007H245.69V10.323H253.866V45.007Z" fill="currentColor"></path>
+			<path d="M188.07 45.007H179.845V10.323H188.07V23.602H202.092V10.323H210.267V45.007H202.092V30.687H188.07V45.007Z" fill="currentColor"></path>
+			<path d="M161.674 45.8492C159.229 45.8492 157.049 45.5519 155.133 44.9573C153.251 44.3296 151.648 43.4542 150.327 42.3311C149.006 41.2081 147.999 39.8539 147.305 38.2683C146.611 36.6497 146.264 34.8495 146.264 32.8677V32.273H154.192V32.6197C154.192 33.6438 154.357 34.5688 154.687 35.3945C155.051 36.2203 155.563 36.9139 156.223 37.4754C156.884 38.0041 157.677 38.417 158.602 38.7143C159.56 39.0116 160.65 39.1603 161.872 39.1603C162.764 39.1603 163.606 39.0775 164.399 38.9123C165.225 38.7143 165.935 38.4335 166.529 38.0701C167.124 37.7068 167.587 37.2278 167.917 36.6331C168.247 36.0385 168.412 35.3121 168.412 34.4532V34.2053C168.412 33.6438 168.33 33.1484 168.164 32.719C168.032 32.2565 167.834 31.8767 167.57 31.5794C167.339 31.249 167.025 30.9848 166.628 30.7865C166.265 30.5554 165.836 30.3736 165.34 30.2415C164.878 30.0763 164.349 29.9773 163.755 29.9442C163.193 29.8783 162.582 29.8452 161.921 29.8452H158.8V24.048H161.921C162.714 24.048 163.424 23.982 164.052 23.8498C164.713 23.6847 165.274 23.4535 165.737 23.1562C166.232 22.8259 166.595 22.4295 166.827 21.967C167.091 21.4715 167.223 20.877 167.223 20.1833V19.886C167.223 19.2914 167.074 18.7629 166.777 18.3005C166.513 17.838 166.133 17.4582 165.637 17.1609C165.142 16.8306 164.514 16.5828 163.755 16.4177C163.028 16.2525 162.202 16.1699 161.277 16.1699C160.352 16.1699 159.494 16.3021 158.701 16.5663C157.908 16.7975 157.231 17.1609 156.669 17.6564C156.108 18.1518 155.662 18.7795 155.332 19.5392C155.001 20.2989 154.836 21.1908 154.836 22.2148V22.5121H146.958V21.9175C146.958 20.1007 147.255 18.4491 147.85 16.9627C148.478 15.4432 149.402 14.1385 150.625 13.0484C151.88 11.9253 153.416 11.05 155.232 10.4224C157.049 9.79476 159.163 9.48096 161.575 9.48096C163.656 9.48096 165.555 9.67915 167.273 10.0755C168.99 10.4389 170.46 11.0004 171.682 11.7602C172.938 12.5199 173.895 13.4778 174.556 14.6339C175.25 15.7901 175.597 17.1609 175.597 18.7464V19.0437C175.597 19.9686 175.464 20.8274 175.2 21.6202C174.969 22.3799 174.606 23.0735 174.11 23.7011C173.615 24.3287 172.987 24.8738 172.227 25.3362C171.501 25.7656 170.642 26.1124 169.651 26.3767V26.6245C170.906 26.7897 171.98 27.1365 172.87 27.6649C173.794 28.1934 174.556 28.8706 175.151 29.6963C175.746 30.4891 176.175 31.4141 176.439 32.4712C176.736 33.4951 176.868 34.6018 176.868 35.7579V36.1212C176.868 37.6077 176.571 38.9785 175.976 40.2338C175.382 41.456 174.523 42.5132 173.399 43.3718C172.276 44.2307 170.906 44.9078 169.255 45.3703C167.636 45.8327 165.769 46.0639 163.656 46.0639L161.674 45.8492Z" fill="currentColor"></path>
+			<path d="M127.978 45.849C125.203 45.849 122.759 45.42 120.645 44.561C118.564 43.702 116.813 42.496 115.393 40.944C113.973 39.358 112.899 37.459 112.172 35.246C111.479 33 111.132 30.522 111.132 27.814V27.516C111.132 24.94 111.495 22.545 112.222 20.332C112.949 18.119 114.006 16.22 115.393 14.634C116.813 13.048 118.547 11.793 120.595 10.868C122.676 9.943 125.055 9.481 127.73 9.481C130.538 9.481 132.999 9.927 135.113 10.819C137.26 11.711 139.06 12.949 140.514 14.535C141.967 16.12 143.057 18.02 143.784 20.233C144.544 22.446 144.923 24.874 144.923 27.516V27.814C144.923 30.456 144.544 32.884 143.784 35.097C143.024 37.311 141.934 39.21 140.514 40.795C139.093 42.381 137.326 43.619 135.212 44.511C133.098 45.403 130.687 45.849 127.978 45.849ZM106.97 45.007H98.7448V10.323H106.97V23.602H113.807V30.688H106.97V45.007ZM127.78 38.764C129.299 38.764 130.604 38.5 131.694 37.971C132.817 37.41 133.726 36.65 134.419 35.692C135.113 34.734 135.625 33.594 135.955 32.273C136.286 30.952 136.451 29.498 136.451 27.913V27.616C136.451 25.898 136.269 24.362 135.906 23.008C135.542 21.653 134.997 20.497 134.271 19.539C133.577 18.581 132.685 17.855 131.595 17.359C130.505 16.831 129.233 16.566 127.78 16.566C126.293 16.566 124.989 16.831 123.866 17.359C122.776 17.855 121.867 18.581 121.14 19.539C120.447 20.497 119.918 21.67 119.555 23.057C119.192 24.411 119.01 25.947 119.01 27.665V27.962C119.01 29.581 119.192 31.051 119.555 32.372C119.951 33.693 120.53 34.833 121.289 35.791C122.049 36.716 122.974 37.443 124.064 37.971C125.154 38.5 126.392 38.764 127.78 38.764Z" fill="currentColor"></path>
+			<path d="M77.927 45.849C75.1853 45.849 72.7243 45.42 70.5444 44.561C68.3642 43.702 66.5145 42.496 64.9951 40.944C63.4754 39.358 62.303 37.459 61.477 35.246C60.6843 33 60.288 30.522 60.288 27.814V27.516C60.288 24.94 60.7009 22.545 61.5266 20.332C62.3524 18.119 63.5085 16.22 64.9951 14.634C66.5145 13.048 68.3477 11.793 70.4948 10.868C72.6419 9.943 75.0366 9.481 77.6793 9.481C80.487 9.481 82.981 9.927 85.1609 10.819C87.3742 11.711 89.2405 12.949 90.7599 14.535C92.2793 16.12 93.4354 18.02 94.2283 20.233C95.021 22.446 95.4173 24.874 95.4173 27.516V27.814C95.4173 30.456 95.0045 32.884 94.1787 35.097C93.3861 37.311 92.2299 39.21 90.7103 40.795C89.224 42.381 87.3907 43.619 85.2106 44.511C83.0635 45.403 80.6356 45.849 77.927 45.849ZM77.8774 38.764C79.397 38.764 80.7181 38.5 81.8411 37.971C82.9973 37.41 83.9389 36.65 84.6656 35.692C85.4252 34.734 85.9867 33.594 86.3502 32.273C86.7134 30.952 86.8952 29.498 86.8952 27.913V27.616C86.8952 25.898 86.6969 24.362 86.3005 23.008C85.9373 21.653 85.3592 20.497 84.5663 19.539C83.8067 18.581 82.8652 17.855 81.7421 17.359C80.6191 16.831 79.3308 16.566 77.8774 16.566C76.4239 16.566 75.1194 16.831 73.9632 17.359C72.8402 17.855 71.8821 18.581 71.0894 19.539C70.3296 20.497 69.7515 21.67 69.3552 23.057C68.9589 24.411 68.7606 25.947 68.7606 27.665V27.962C68.7606 29.581 68.9589 31.051 69.3552 32.372C69.7846 33.693 70.3792 34.833 71.139 35.791C71.9317 36.716 72.8895 37.443 74.0126 37.971C75.1359 38.5 76.4239 38.764 77.8774 38.764Z" fill="currentColor"></path>
+			<path d="M43.1245 45.849C40.4159 45.849 38.0046 45.436 35.8906 44.61C33.7766 43.785 31.9765 42.595 30.4899 41.043C29.0034 39.49 27.8638 37.608 27.0711 35.395C26.3113 33.148 25.9315 30.621 25.9315 27.814V27.516C25.9315 24.742 26.3113 22.248 27.0711 20.035C27.8638 17.789 28.9871 15.889 30.4403 14.337C31.9268 12.784 33.7104 11.595 35.7916 10.769C37.9056 9.91 40.3004 9.481 42.9759 9.481C45.5196 9.481 47.7491 9.877 49.6651 10.67C51.6139 11.463 53.2325 12.503 54.5205 13.792C55.8419 15.047 56.8328 16.5 57.4936 18.152C58.1542 19.77 58.4846 21.422 58.4846 23.107V23.354H50.3091V23.107C50.3091 22.281 50.1439 21.488 49.8137 20.728C49.5164 19.936 49.0539 19.242 48.4262 18.647C47.7988 18.02 47.0224 17.524 46.0976 17.161C45.2057 16.765 44.1817 16.566 43.0255 16.566C41.473 16.566 40.1517 16.831 39.0617 17.359C37.9718 17.888 37.0798 18.614 36.3862 19.539C35.6926 20.464 35.197 21.587 34.8997 22.908C34.6024 24.23 34.4537 25.7 34.4537 27.318V27.616C34.4537 29.3 34.6189 30.836 34.9493 32.223C35.3125 33.578 35.8412 34.75 36.5349 35.742C37.2616 36.699 38.1698 37.443 39.26 37.971C40.3831 38.5 41.7042 38.764 43.2238 38.764C44.3138 38.764 45.3047 38.599 46.1966 38.268C47.0886 37.905 47.8481 37.426 48.4758 36.831C49.1364 36.237 49.632 35.543 49.9621 34.75C50.3256 33.958 50.5074 33.115 50.5074 32.223V31.976H58.6826V32.223C58.6826 34.04 58.3359 35.774 57.6423 37.426C56.9484 39.078 55.9412 40.531 54.6198 41.786C53.3316 43.009 51.7129 43.999 49.7641 44.759C47.8481 45.486 45.6351 45.849 43.1245 45.849Z" fill="currentColor"></path>
+			<path d="M266.885 0.032C266.885 1.846 267.605 3.586 268.888 4.869C270.171 6.152 271.912 6.873 273.727 6.873C275.54 6.873 277.281 6.152 278.564 4.869C279.847 3.586 280.567 1.846 280.567 0.032L266.885 0.032Z" fill="currentColor"></path>
+			<path d="M-0.006 27.952C-0.006 17.638 3.07 8.042 8.355 0.032L21.267 0.032C14.374 7.31 10.147 17.137 10.147 27.952C10.147 38.767 14.374 48.595 21.267 55.873H8.355C3.07 47.863 -0.006 38.267 -0.006 27.952Z" fill="#007BFF"></path>
+			<path d="M317.939 27.952C317.939 17.638 314.864 8.042 309.577 0.032L296.667 0.032C303.56 7.31 307.788 17.137 307.788 27.952C307.788 38.767 303.56 48.595 296.667 55.873H309.577C314.864 47.863 317.939 38.267 317.939 27.952Z" fill="#007BFF"></path>
+	</symbol>
+      <symbol id="sz-search" viewBox="0 0 24 24"><g stroke="currentColor" fill="none" stroke-width="2"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5"/></g></symbol>
+      <symbol id="sz-menu" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.2" d="M1 4h22M1 12h22M1 20h22"/></symbol>
+      <symbol id="sz-cal" viewBox="0 0 24 24"><g stroke="currentColor" fill="none" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 2v6m10-6v6M3 10h18"/></g></symbol>
+      <symbol id="sz-next" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
+      <symbol id="sz-flake" viewBox="-12 -12 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path id="sz-fl-arm" d="M0-11v22m-3-19 3 3 3-3M-3 8l3-3 3 3"/><use href="#sz-fl-arm" transform="rotate(60)"/><use href="#sz-fl-arm" transform="rotate(-60)"/></g>
+      </symbol>
+      <symbol id="sz-social" viewBox="0 0 106 40"><svg x="0" y="0" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><clipPath id="sz-clip-0"><circle cx="12" cy="12" r="12"></circle></clipPath></defs><g clip-path="url(#sz-clip-0)"><circle cx="12" cy="12" r="12" fill="var(--soc-ink,#fff)"></circle><g transform="translate(12 12) scale(1.5) translate(-18 -18)"><path d="M17.9627 10C15.8474 10.0099 13.8222 10.8571 12.3299 12.3563C10.8377 13.8555 9.99998 15.8847 10 18C10 20.1218 10.8429 22.1566 12.3431 23.6569C13.8434 25.1572 15.8783 26 18 26C20.1217 26 22.1566 25.1572 23.6569 23.6569C25.1571 22.1566 26 20.1218 26 18C26 15.8783 25.1571 13.8435 23.6569 12.3432C22.1566 10.8429 20.1217 10 18 10C17.9876 9.99999 17.9751 9.99999 17.9627 10ZM21.2707 14.816C21.3373 14.8147 21.4847 14.8314 21.5807 14.9094C21.6445 14.9648 21.6851 15.0421 21.6947 15.126C21.7053 15.188 21.7187 15.33 21.708 15.4407C21.588 16.706 21.0667 19.7754 20.8013 21.192C20.6893 21.792 20.4687 21.9927 20.2547 22.012C19.7907 22.0554 19.438 21.7054 18.988 21.4107C18.284 20.9487 17.886 20.6614 17.2027 20.2107C16.4127 19.6907 16.9247 19.404 17.3747 18.9374C17.4927 18.8147 19.5393 16.9527 19.5793 16.784C19.584 16.7627 19.5887 16.684 19.542 16.6427C19.4953 16.6014 19.426 16.6154 19.376 16.6267C19.3053 16.6427 18.1807 17.3867 16.002 18.8567C15.682 19.0767 15.3933 19.1834 15.134 19.1767C14.8487 19.1714 14.2993 19.016 13.8907 18.8834C13.3893 18.72 12.9913 18.634 13.026 18.3574C13.044 18.2134 13.2427 18.066 13.6213 17.9154C15.9533 16.8994 17.508 16.2294 18.2867 15.906C20.508 14.982 20.97 14.8214 21.2707 14.816Z" fill="currentColor"></path></g></g></svg><svg x="22" y="0" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><clipPath id="sz-clip-1"><circle cx="12" cy="12" r="12"></circle></clipPath></defs><g clip-path="url(#sz-clip-1)"><circle cx="12" cy="12" r="12" fill="var(--soc-ink,#fff)"></circle><g transform="translate(12 12) scale(1.5) translate(-18 -18)"><path d="M20.456 10H15.544C11.0613 10 10 11.0613 10 15.544V20.456C10 24.9387 11.0613 26 15.544 26H20.456C24.9387 26 26 24.9387 26 20.456V15.544C26 11.0613 24.9273 10 20.456 10ZM22.9173 21.4153H21.7547C21.3147 21.4153 21.1787 21.0653 20.388 20.264C19.6993 19.5973 19.3947 19.5073 19.2253 19.5073C18.988 19.5073 18.92 19.5753 18.92 19.9027V20.9527C18.92 21.2353 18.83 21.4047 18.0847 21.4047C16.854 21.4047 15.4873 20.658 14.5253 19.27C13.0787 17.238 12.6833 15.7107 12.6833 15.394C12.6833 15.2247 12.7513 15.0667 13.0787 15.0667H14.2413C14.5347 15.0667 14.648 15.202 14.7613 15.518C15.3373 17.178 16.2967 18.6347 16.692 18.6347C16.8387 18.6347 16.9067 18.5667 16.9067 18.1947V16.4807C16.8613 15.69 16.4433 15.6227 16.4433 15.3407C16.4433 15.2053 16.5567 15.0693 16.7367 15.0693H18.566C18.8147 15.0693 18.9047 15.2047 18.9047 15.498V17.8133C18.9047 18.0613 19.018 18.152 19.0853 18.152C19.232 18.152 19.3567 18.0613 19.6273 17.7907C20.4633 16.8533 21.0613 15.408 21.0613 15.408C21.1407 15.2387 21.276 15.0807 21.57 15.0807H22.7327C23.0827 15.0807 23.1613 15.2607 23.0827 15.5093C22.936 16.1873 21.5133 18.1967 21.5133 18.1967C21.3893 18.4 21.344 18.49 21.5133 18.7167C21.6373 18.886 22.044 19.236 22.3153 19.552C22.812 20.1167 23.1953 20.5907 23.2973 20.9187C23.4107 21.2453 23.2407 21.4147 22.9133 21.4147L22.9173 21.4153Z" fill="currentColor"></path></g></g></svg><svg x="44" y="0" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"></circle><g transform="translate(12 12) scale(.5) translate(-12 -12)"><path d="M12 0a6.2 6.2 0 0 0-6.194 6.195 6.2 6.2 0 0 0 6.195 6.192 6.2 6.2 0 0 0 6.193-6.192A6.2 6.2 0 0 0 12.001 0zm0 3.63a2.567 2.567 0 0 1 2.565 2.565 2.568 2.568 0 0 1-2.564 2.564 2.568 2.568 0 0 1-2.565-2.564 2.567 2.567 0 0 1 2.565-2.564zM6.807 12.6a1.814 1.814 0 0 0-.91 3.35 11.611 11.611 0 0 0 3.597 1.49l-3.462 3.463a1.815 1.815 0 0 0 2.567 2.566L12 20.066l3.405 3.403a1.813 1.813 0 0 0 2.564 0c.71-.709.71-1.858 0-2.566l-3.462-3.462a11.593 11.593 0 0 0 3.596-1.49 1.814 1.814 0 1 0-1.932-3.073 7.867 7.867 0 0 1-8.34 0c-.318-.2-.674-.29-1.024-.278z" fill="var(--soc-ink,#fff)"></path></g></svg><svg x="66" y="0" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="sz-social-grad" x1="0" y1="1" x2="1" y2=".3"><stop offset="0" stop-color="#44CCFF"></stop><stop offset=".662" stop-color="#5533EE"></stop><stop offset="1" stop-color="#9933DD"></stop></linearGradient></defs><circle cx="12" cy="12" r="12" fill="var(--soc-plate,url(#sz-social-grad))"></circle><g transform="translate(12 12) scale(.0194) translate(-360 -360)"><path fill-rule="evenodd" clip-rule="evenodd" d="M350.4,9.6C141.8,20.5,4.1,184.1,12.8,390.4c3.8,90.3,40.1,168,48.7,253.7,2.2,22.2-4.2,49.6,21.4,59.3,31.5,11.9,79.8-8.1,106.2-26.4,9-6.1,17.6-13.2,24.2-22,27.3,18.1,53.2,35.6,85.7,43.4,143.1,34.3,299.9-44.2,369.6-170.3C799.6,291.2,622.5-4.6,350.4,9.6h0ZM269.4,504c-11.3,8.8-22.2,20.8-34.7,27.7-18.1,9.7-23.7-.4-30.5-16.4-21.4-50.9-24-137.6-11.5-190.9,16.8-72.5,72.9-136.3,150-143.1,78-6.9,150.4,32.7,183.1,104.2,72.4,159.1-112.9,316.2-256.4,218.6h0Z" fill="var(--soc-ink,#fff)"></path></g></svg><svg x="88" y="0" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"></circle><g transform="translate(12 12) scale(.46) translate(-12 -12)"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" fill="var(--soc-ink,#fff)"></path></g></svg><svg x="22" y="22" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"></circle><g transform="translate(12 12) scale(1.55) translate(-18 -18)"><path d="M15.9 21.1V14.9L21.3 18L15.9 21.1Z" fill="var(--soc-ink,#fff)"></path></g></svg><svg x="44" y="22" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><clipPath id="sz-clip-6"><circle cx="12" cy="12" r="12"></circle></clipPath></defs><g clip-path="url(#sz-clip-6)"><circle cx="12" cy="12" r="12" fill="var(--soc-ink,#fff)"></circle><g transform="translate(12 12) scale(1.83) translate(-18 -18)"><path d="M18 10C13.582 10 10 13.582 10 18C10 22.418 13.582 26 18 26C22.418 26 26 22.418 26 18C26 13.582 22.418 10 18 10ZM20.1333 21.2H19.0667L17.4667 18.8H16.4V21.2H15.3333V14.8H17.7333C19.0587 14.8 20.1333 15.5167 20.1333 16.8C20.1333 17.8 19.45 18.5 18.5333 18.7L20.1333 21.2ZM17.7333 15.8667H16.4V17.8667H17.7333C18.4667 17.8667 19.0667 17.5667 19.0667 16.8667C19.0667 16.1667 18.4667 15.8667 17.7333 15.8667Z" fill="currentColor"></path></g></g></svg><svg x="66" y="22" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor"></circle><g transform="translate(12 12) scale(.74) translate(-12 -12)"><path fill-rule="evenodd" d="M18.41 22.26L17.35 21.42L15.42 21.89L14.62 21.1L14.04 21.66L12.46 20.98L11.26 21.39L6.49 19.47L3.57 19.62L1.58 20.85L0.82 20.31L1.04 18.45L0 17.15L1.89 15.35L1.18 10.39L3.81 10.22L5.97 8.91L8.63 3.84L10.62 3.29L12.15 1.76L15.81 2.97L17.22 2.71L18.92 3.77L19.16 7.28L20.39 9.27L23.98 12.53L22.67 14.48L21.01 14.7L21.96 18.22L19.83 18.95L19.1 20.33L19.35 21.32ZM9.02 15.61L9.11 16.14L9.37 16.58L9.76 16.89L10.22 17.06L10.72 17.07L11.23 16.89L16.55 13.82L16.96 13.47L17.21 13.03L17.29 12.54L17.21 12.05L16.96 11.61L16.55 11.26L11.23 8.19L10.72 8.01L10.22 8.02L9.76 8.19L9.37 8.51L9.11 8.94L9.02 9.47Z" fill="var(--soc-ink,#fff)"></path></g></svg><svg x="88" y="22" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="var(--soc-disc,#000)"></circle><g transform="translate(12 12) scale(.96) translate(-12 -12)"><path d="M2.81 9.63L11.67 9.21L5.25 5.19L12.14 8.32L8.94 2.88L13.06 7.71L13.44 2.5L14.26 7.66L17.13 3.88L15.25 8.21L19.63 6.13L15.81 9.13L20.63 9.5L15.86 10.14L20.75 12.75L15.54 10.94L20.38 16.13L14.95 11.53L17.5 19.13L13.98 11.89L11.75 21.5L12.63 11.59L4.25 16.94L11.71 10.42Z" fill="currentColor"></path></g></svg></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><g stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.6 1.6m12.4 12.4 1.6 1.6M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></g></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 15.1a9.5 9.5 0 0 1-11.6-11.6A9.1 9.1 0 1 0 20.5 15.1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M4 4 20 20M20 4 4 20" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs></svg>
+  <div id="paper">
+    <canvas id="weather" aria-hidden="true"></canvas>
+    <header>
+      <div class="toprail">
+        <div class="wide topgrid">
+          <a class="live" href="https://public.mediacdn.ru/souzny" target="_blank" rel="noopener noreferrer" aria-label="Программа и прямой эфир">
+            <span class="poster ident" data-bank="tiny"></span>
+            <span class="copy" data-clear>
+              <span class="eyebrow onair">Сейчас в эфире</span>
+              <strong>Интернат для медвежат</strong>
+              <span class="time">14:35 – 15:00</span>
+            </span>
+          </a>
+          <a class="promo" href="https://soyuzny.media/2026/12/21/kak-poyavilsya-privychnyj-nam-novyj-god-istoriya-tradiczij/" target="_blank" rel="noopener noreferrer">
+            <span class="poster traditions" data-bank="tiny"><span class="duration">20:31</span></span>
+            <span class="copy" data-clear><span class="eyebrow blue">Зима с «Союзным»</span><strong>Откуда взялись новогодние традиции</strong></span>
+          </a>
+          <div class="tools">
+            <div class="settings" data-clear>
+              <button id="holiday" class="switch" type="button" role="switch" aria-label="Новогоднее оформление" aria-checked="true" title="Включить или отключить новогоднее оформление">
+                <svg aria-hidden="true"><use href="#sz-flake"/></svg>
+                <span>Новый год</span>
+                <i class="track" aria-hidden="true"></i>
+              </button>
+              <span class="divide"></span>
+              <button id="theme" type="button" role="switch" aria-checked="true" aria-label="Тёмная тема" title="Сменить тему">
+                <svg aria-hidden="true"><use href="#moon"/></svg>
+              </button>
+            </div>
+            <div class="socials" data-clear>
+              <svg aria-hidden="true"><use href="#sz-social"/></svg>
+              <a href="https://t.me/soyuznymedia" aria-label="Telegram"></a>
+              <a href="https://vk.com/souznyy" aria-label="ВКонтакте"></a>
+              <a href="https://ok.ru/group/70000047168386" aria-label="Одноклассники"></a>
+              <a href="https://max.ru/soyuzny" aria-label="MAX"></a>
+              <a href="https://www.tiktok.com/@soyuznymedia" aria-label="TikTok"></a>
+              <a href="https://www.youtube.com/@soyuznymedia" aria-label="YouTube"></a>
+              <a href="https://rutube.ru/channel/76521600/" aria-label="Rutube"></a>
+              <a href="https://videobel.by/" aria-label="ВидеоБел"></a>
+              <a href="https://music.yandex.ru/album/42183641" aria-label="Яндекс Музыка"></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="navrail">
+        <div class="wide navgrid">
+          <button type="button" id="brand" data-screen="home" aria-label="Союзный. На главную" data-clear>
+            <svg id="plain" aria-hidden="true" viewBox="0 0 319 56"><use href="#sz-sign"/></svg>
+            <span id="warm" aria-hidden="true">
+              <img id="still" alt="" src="assets/warm-still.webp" width="352" height="168">
+              <video id="broadcast" hidden muted loop playsinline preload="none" disablepictureinpicture width="352" height="168" data-file="assets/logo-warm.webm"></video>
+              <img id="backup" alt="" hidden data-file="assets/logo-warm.webp" width="352" height="168">
+            </span>
+          </button>
+          <nav class="major" aria-label="Разделы" data-clear>
+            <button type="button" data-screen="home">Новости</button>
+            <button type="button" data-screen="media">Медиа</button>
+            <span class="sep"></span>
+            <a href="https://soyuzny.media/category/novosti-soyuznogo/">Новости Союзного</a>
+            <a href="https://soyuzny.media/category/podkasty/">Подкасты</a>
+            <a class="history" href="https://soyuzny.media/category/istoriya-s-romanom-galperinym/">История с Романом Гальпериным</a>
+            <button class="more" type="button" aria-label="Ещё разделы" aria-controls="sections" aria-expanded="false">•••</button>
+          </nav>
+          <div class="navtools" data-clear>
+            <button class="icon" type="button" id="searchButton" aria-label="Поиск" aria-controls="findbar" aria-expanded="false"><svg aria-hidden="true"><use href="#sz-search"/></svg></button>
+            <button class="icon" type="button" id="menuButton" aria-label="Меню" aria-controls="sections" aria-expanded="false"><svg aria-hidden="true"><use href="#sz-menu"/></svg></button>
+          </div>
+          <nav id="sections" aria-label="Все разделы" hidden>
+            <button type="button" data-screen="home">Главное</button>
+            <button type="button" data-screen="media">Медиа</button>
+            <button type="button" data-screen="archive">Архив выпусков</button>
+            <a href="https://soyuzny.media/category/lenta/">Лента новостей</a>
+            <a href="https://soyuzny.media/category/novosti-soyuznogo/">Новости Союзного</a>
+            <a href="https://soyuzny.media/category/podkasty/">Подкасты</a>
+            <a href="https://soyuzny.media/category/istoriya-s-romanom-galperinym/">История с Романом Гальпериным</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="findbar" hidden data-clear>
+        <svg aria-hidden="true"><use href="#sz-search"/></svg>
+        <input id="query" type="search" placeholder="Поиск по выпускам" aria-label="Поиск по выпускам" autocomplete="off">
+        <button type="button" class="icon" id="clearFind" aria-label="Закрыть поиск"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+      </div>
+      <div id="media">
+        <div class="section-top" data-bank="line">
+          <h1 data-clear>Медиа</h1>
+          <button type="button" id="archiveOpen" data-screen="archive" class="subnav" data-clear><svg aria-hidden="true"><use href="#sz-cal"/></svg>Весь архив</button>
+          <button type="button" id="return" data-screen="media" class="subnav" data-clear hidden>К подборке <svg aria-hidden="true"><use href="#sz-next"/></svg></button>
+        </div>
+        <div class="calendar" hidden>
+          <label data-clear><select id="rubric" aria-label="Рубрика"><option value="">Рубрики</option><option>Будем знакомы</option><option>Новости Союзного</option><option>Подкасты</option><option>История с Романом Гальпериным</option></select></label>
+          <span data-clear>Декабрь 2026</span>
+          <a data-clear class="subnav" href="https://soyuzny.media/video/">Календарь на сайте <svg aria-hidden="true"><use href="#sz-next"/></svg></a>
+        </div>
+        <div id="cards" class="cards">
+          <a class="film" data-date="21" href="https://soyuzny.media/2026/12/21/kak-poyavilsya-privychnyj-nam-novyj-god-istoriya-tradiczij/">
+            <span class="poster traditions" data-bank="film"><span class="duration">20:31</span></span>
+            <span class="details" data-clear><span class="by"><span>История с Романом Гальпериным</span></span><strong>Откуда взялись новогодние традиции</strong></span>
+          </a>
+          <a class="film" data-date="17" href="https://soyuzny.media/2026/12/17/yolku-zapreshhali-a-potom-vernuli-kak-poyavilsya-nash-novyj-god/">
+            <span class="poster tree" data-bank="film"><span class="duration">29:43</span></span>
+            <span class="details" data-clear><span class="by"><span>Будем знакомы</span> · 17 декабря</span><strong>Почему ёлку запретили и как её вернули</strong></span>
+          </a>
+          <a class="film" data-date="3" href="https://soyuzny.media/2026/12/03/ot-petra-i-do-parka-gorkogo-kak-konki-pokorili-rossiyu/">
+            <span class="poster skate" data-bank="film"><span class="duration">28:10</span></span>
+            <span class="details" data-clear><span class="by"><span>Будем знакомы</span> · 3 декабря</span><strong>Как в России полюбили коньки</strong></span>
+          </a>
+          <a class="film" data-date="22" href="https://soyuzny.media/2026/12/22/demencziya-ili-ustalost-kogda-pora-proverit-pamyat-nevrolog-rinat-bogdanov/">
+            <span class="poster pod" data-bank="film"><span class="duration">18:09</span></span>
+            <span class="details" data-clear><span class="by"><span>Подкасты</span> · 22 декабря</span><strong>Деменция или усталость? Когда пора проверить память</strong></span>
+          </a>
+          <a class="film" data-date="22" href="https://soyuzny.media/2026/12/22/novosti-soyuznogo-22-12-2026/">
+            <span class="poster news22" data-bank="film"><span class="duration">15:56</span></span>
+            <span class="details" data-clear><span class="by"><span>Новости Союзного</span> · 22 декабря</span><strong>Новости (СОЮЗНОГО) 22.12.2026</strong></span>
+          </a>
+          <a class="film" data-date="21" href="https://soyuzny.media/2026/12/21/novosti-soyuznogo-21-12-2026/">
+            <span class="poster news21" data-bank="film"><span class="duration">15:00</span></span>
+            <span class="details" data-clear><span class="by"><span>Новости Союзного</span> · 21 декабря</span><strong>Новости (СОЮЗНОГО) 21.12.2026</strong></span>
+          </a>
+        </div>
+        <p id="empty" aria-live="polite" hidden data-clear>Выпусков по этому запросу нет.</p>
+      </div>
+      <div id="home" hidden>
+        <section>
+          <div class="section-top" data-bank="line">
+            <h1 data-clear>Главное</h1>
+            <button class="subnav" type="button" data-screen="media" data-clear><svg aria-hidden="true"><use href="#sz-flake"/></svg>Зима с «Союзным»</button>
+          </div>
+          <a class="lead" data-bank="film" href="https://soyuzny.media/2026/12/23/vysshij-gossovet-soyuznogo-gosudarstva-planiruyut-provesti-26-yanvarya/">
+            <span>08:46</span>
+            <strong>Заседание Высшего госсовета Союзного государства намечено на 26 января</strong>
+            <span>Союзное государство</span>
+          </a>
+        </section>
+        <aside data-clear>
+          <a href="https://soyuzny.media/category/lenta/">Новости <svg aria-hidden="true"><use href="#sz-next"/></svg></a>
+          <div><time>14:06</time>Когда запустят скоростную магистраль между Москвой и Петербургом</div>
+          <div><time>14:03</time>В Беларуси изменят перечень безналичных платежей</div>
+          <div><time>13:33</time>Какая погода ждёт Москву и Минск в конце декабря</div>
+          <div><time>11:33</time>В Арктике испытали навигационную систему МС-21</div>
+        </aside>
+      </div>
+    </main>
+    <footer><span data-clear>© 2026 Медиакомпания Союзного государства</span><a data-clear href="https://soyuzny.media/">soyuzny.media <svg aria-hidden="true"><use href="#sz-next"/></svg></a></footer>
+  </div>
+  <script src="snow.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>
