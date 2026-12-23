@@ -78,7 +78,7 @@ svg{display:block;width:1em;height:1em;flex:none}
 .navgrid{display:flex;align-items:center;gap:clamp(10px,1.9vw,31px);position:relative;height:var(--nav-h);padding-left:clamp(20px,2.2vw,42px);padding-right:clamp(10px,1.3vw,26px);color:var(--navtext)}
 #brand{position:relative;flex:0 0 clamp(146px,16.3vw,183px);height:100%;color:var(--fg);--brandw:clamp(146px,16.3vw,183px)}
 #plain{width:95%;height:auto}
-[data-winter=on] #brand:before{position:absolute;content:"";left:calc(-1 * clamp(20px,2.2vw,42px));right:-1.1vw;top:0;bottom:0;clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%);background:linear-gradient(105deg,#0b2845,#15395b)}
+#brand,#warm,#warm>*{background:transparent}
 #warm{position:absolute;left:50%;top:0;pointer-events:none;display:block;width:calc(var(--brandw) * 1.15);height:calc(var(--brandw) * .55);transform:translateX(-50%);overflow:hidden}
 #warm>*{display:block;position:absolute;top:-14%;left:0;width:100%;height:auto;max-width:none;object-fit:contain}
 .major,.navtools{display:flex;white-space:nowrap;align-items:center;gap:var(--nav-pad)}
@@ -182,7 +182,6 @@ footer a{display:inline-flex;gap:6px;align-items:center}
   .divide{display:none}
   .navgrid{padding-left:16px}
   #brand{--brandw:139px;flex-basis:var(--brandw)}
-  [data-winter=on] #brand:before{left:-16px;right:-14px}
   .navtools{gap:4px}
   .icon{width:44px}
   .cards{grid-template-columns:minmax(0,1fr);gap:30px}
