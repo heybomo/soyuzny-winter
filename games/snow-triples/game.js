@@ -51,7 +51,7 @@ function svgNode(kind,attrs){
  for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
  return node
 }
-function cast(side,id,motion=false){
+function cast(side,id,motion=false,loot=null){
  const actor=actors[side],item=id<8?originals[id%2]:art[id];
  const [x,y,sw,sh]=item[5];
  const sheet=atlas[id===8||id===9?5:item[4]],fromLeft=x<700,mirror=fromLeft!==!side;
@@ -63,19 +63,35 @@ function cast(side,id,motion=false){
  const photo=svgNode('image',{width:sheet.naturalWidth,height:sheet.naturalHeight,href:sheet.src});
  frame.append(photo);person.append(frame);
  actor.replaceChildren(person);
- addGift(actor,id,side);
- if(!motion||reduced.matches)return;
- const dir=side?1:-1;
- const style=id===10?1:id===11||id===14||id===15?2:id===9||id===8?3:0;
- const order=[
- [[0,18,0],[.22,-5,2],[.44,0,-1],[.65,-2,1],[1,0,0]],
- [[0,16,0],[.19,-8,2],[.41,1,0],[.57,-5,-3],[.79,1,0],[1,0,0]],
- [[0,8,2],[.26,0,0],[.44,1,-2],[.61,-2,2],[.76,0,-2],[1,0,0]],
- [[0,12,4],[.29,-3,-3],[.5,0,-4],[.8,0,1],[1,0,0]]
- ][style];
+ addGift(actor,id,side,loot);
+ const group=svgNode('g',{class:'ensemble'});
+ group.append(...actor.children);actor.append(group);
  actor.getAnimations().filter(a=>a.id==='cheer').forEach(a=>a.cancel());
- actor.animate(order.map(([offset,v,angle])=>({offset,translate:'0 '+v+'%',rotate:(dir*angle)+'deg',opacity:offset===0?.12:1,easing:'ease-in-out'})),{id:'cheer',duration:style===1?1010:860,delay:side*65,fill:'backwards'});
+ if(!motion||reduced.matches)return;
+ // One short repeated gesture. Keep the two partners slightly out of phase.
+ const dir=side?1:-1;
+ const hop=id===10?3.7:[11,14,15].includes(id)?1.35:2.1;
+ const lean=id===9||id===8?1.85:1.15;
+ const loop=[
+  {offset:0,translate:'0 0',rotate:'0deg'},
+  {offset:.15,translate:'0 .6%',rotate:(-dir*.25)+'deg'},
+  {offset:.43,translate:'0 -'+hop+'%',rotate:(dir*lean)+'deg'},
+  {offset:.72,translate:'0 .12%',rotate:(-dir*.3)+'deg'},
+  {offset:1,translate:'0 0',rotate:'0deg'}
+ ];
+ actor.animate(loop.map(f=>({...f,easing:'ease-in-out'})),{id:'cheer',duration:655,iterations:2,delay:side*66});
+ // The hands and the box follow the body a beat later.
+ const box=group.querySelector('.gift');
+ box.animate([{translate:'0 0'},{translate:'0 -9px',offset:.46},{translate:'0 0'}],{duration:655,delay:side*66+78,iterations:2,easing:'ease-in-out'});
+ for(let j=0;j<2;j++){
+   const h=svgNode('path',{d:'M0 26C-47 -4 -21 -34 0 -12C21 -34 47 -4 0 26Z',fill:j?'#ff8eaf':'#ff507f',stroke:'#ffeddc','stroke-width':3.5});
+   const heart=svgNode('g',{transform:'translate('+(side?104+j*42:656-j*42)+' '+(290-j*100)+')'});
+   heart.append(h);actor.append(heart);
+   h.style.transformBox='fill-box';h.style.transformOrigin='center';
+   h.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'translate(0,-32px) scale(1.05)',offset:.33},{opacity:0,transform:'translate('+dir*30+'px,-117px) scale(.5) rotate('+dir*16+'deg)'}],{duration:740,delay:side*66+160+j*380,fill:'both',easing:'ease-out'}).finished.then(()=>heart.remove(),()=>heart.remove())
+ }
 }
+
 const cheers=[
  'Вот это пара!', 'Сила в паре!', 'Р-р-разбили!', 'Дважды проверил!',
  'Мёд за двоих!', 'Сошлось!', 'Ладно, зачёт!', 'Ух, бодну!',
@@ -101,16 +117,17 @@ function speak(id){
 }
 addEventListener('resize',()=>{quote.hidden=true});
 function newHosts(){
+ document.querySelectorAll(".flight").forEach(i=>i.remove());
  clearTimeout(cheerTimer);quote.hidden=true;
  delete scene.dataset.pair;cast(0,1);cast(1,0)
 }
-function celebrate(id){
- scene.dataset.pair=String(id);cast(0,id,true);cast(1,id,true);speak(id);
+function celebrate(id,loot){
+ scene.dataset.pair=String(id);cast(0,id,true,loot);cast(1,id,true,loot);speak(id);
  if(reduced.matches)return;
  for(const [i,actor] of actors.entries()){
   const b=actor.getBoundingClientRect();
   const x=b.left+b.width*(i?.23:.77),y=b.top+b.height*.36;
-  for(let k=0;k<11;k++){
+  for(let k=0;k<7;k++){
    const a=k*2.39,v=(.15+Math.random()*.49)*Math.min(290,b.width);
    pieces.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.71-v,life:.46+Math.random()*.58,t:0,r:(.035+Math.random()*.04)*Math.min(245,b.width),spin:(Math.random()-.5)*8,angle:a,c:['#fff','#ffca41','#fded9f'][k%3],spark:true})
   }
@@ -165,7 +182,7 @@ function prepGifts(){
   '<g id="orn-'+i+'"><use href="#ballcap"/><g transform="translate(1 4)" mask="url(#cut)"><circle r="50" fill="'+dark+'"/></g><g mask="url(#cut)">'+material+'<g opacity=".87">'+ringDesigns[i]+'</g><circle r="50" fill="url(#glass)"/><circle cy="1" r="11.9" fill="none" stroke="'+dark+'" stroke-width="4"/><path d="M-36 -16Q-29 -33 -11 -37" stroke="#fff" stroke-opacity=".86" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="-16" cy="-28" r="3" fill="#fff"/><path d="M12 0H50" stroke="'+dark+'" stroke-width="1.7"/><path d="M12 1H50" stroke="white" stroke-width=".75" opacity=".8"/></g></g>');
  })
 }
-function addGift(actor,id,side){
+function addGift(actor,id,side,loot){
  const isOriginal=id<8,ox=isOriginal?(id%2?421:354):id===11?342:380;
  const left=id<8?id%2===1:!(id%2);
  const cx=(left!==!side)?760-ox:ox;
@@ -174,15 +191,25 @@ function addGift(actor,id,side){
  const root=svgNode('g',{class:'gift',transform:'translate('+(cx-280*scale)+' '+oy+') scale('+scale+')'});
  const use=name=>svgNode('use',{href:'#'+name});
  root.append(use('boxbase'));
- places.forEach(([x,y,d,rotation],j)=>{
+ if(!loot){
+  places.forEach(([x,y,d,rotation],j)=>{
    const holder=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+rotation+') scale('+d/100+')'});
    const gem=use('orn-'+((j+side*3+(isOriginal?0:id))%10));
    gem.setAttribute('class','ornament');holder.append(gem);root.append(holder);
-   if(!reduced.matches&&scene.dataset.pair!==undefined){
-    gem.animate([{translate:'0 0'},{translate:'0 -13px',offset:.46},{translate:'0 0'}],{duration:480+23*j,delay:260+j*35,easing:'ease-in-out'})
-   }
- });
+  })
+ }else{
+   const items=Array(loot.qty).fill(loot.type);if(loot.bonus)items.push(loot.type^1);
+   const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]]][items.length];
+   items.forEach((type,j)=>{
+    const [x,y,size,tilt]=layout[j];
+    const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+')'});
+    const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size/2,width:size,height:size,viewBox:(type%2*384)+' '+(type>1?384:0)+' 384 384',overflow:'hidden'});
+    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:'#produce'}));pose.append(frame);root.append(pose);
+    if(!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
+   })
+ }
  root.append(use('boxfront'));
+
  const shades=id<8?id%2?['#674238','#40231e','#231913']:['#a85e38','#6d3522','#241b17']:
  id===9?['#69372c','#422018','#220f0c']:id===13?['#f88b23','#c4520c','#43251b']:id===8?['#fff2e2','#bfb1a5','#514550']:id===10?['#fff1de','#e3c2b1','#c7937e']:['#ddc6ba','#a38b81','#775c52'];
  for(let pos=0;pos<=1;pos++){
@@ -223,9 +250,61 @@ function random(){rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967
 function shuffle(a){
  const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[b[j],b[i]]=[b[i],b[j]]}return b
 }
-const COUNT=12,seconds=60,el=[],lights=[],positions=[1,2,3,4,6,7,8,9];
-let round=[],decks=[],selected=[],hits=0,streak=0,points=0,rem=seconds*1000,last=0;
-let state='waiting',locked=false,stars=3,extraUsed=false,high=0,screen='',level=0,status='';
+const COUNT=8,seconds=55,el=[],lights=[],positions=[],brackets=[];
+let round=[],selected=[],hits=0,streak=0,rem=seconds*1000,last=0;
+let state='waiting',locked=false,extraUsed=false,freeHint=true,screen='',status='',storage=null;
+let tradeBusy=false,tradeOpen=false,over=false,chainBonus=0;
+const ingredient=['Картофель','Лук','Печенье','Какао'],glyph=['🥔','🧅','🍪','🍫'];
+const ingredients=[2,0,2,0,2,0,2,0,1,2,0,3,1,3,3,3];
+const farmKey='soyuzny.ny.pantry.v2';
+const bag={d:0,c:0,i:[0,0,0,0],made:0};
+let madeThisGame=0;
+function restoreBag(store){
+ storage=store;
+ try{const a=JSON.parse(store.getItem(farmKey));if(a&&[a.d,a.c,a.made,...a.i].every(x=>Number.isSafeInteger(x)&&x>=0)&&a.i.length===4){
+ bag.d=a.d;bag.c=a.c;bag.i=a.i.slice();bag.made=a.made
+ }}catch{}
+}
+async function loadBag(){
+ try{
+ if(navigator.locks){
+  await new Promise(resolve=>{
+    navigator.locks.request(farmKey,{ifAvailable:true},async lock=>{
+     try{restoreBag(lock?localStorage:sessionStorage)}catch{}resolve();
+     if(lock)await new Promise(r=>window.addEventListener('pagehide',r,{once:true}))
+    }).catch(()=>resolve())
+  })
+ }else restoreBag(localStorage)
+ }catch{}
+}
+function persist(){try{storage?.setItem(farmKey,JSON.stringify(bag))}catch{}}
+function canMake(k){const i=k==='d'?0:2;return Math.min(bag.i[i],bag.i[i+1])}
+function produce(n){return '<i class="produce p'+n+'" aria-hidden="true"></i>'}
+function food(k){return '<i aria-hidden="true" class="dish food-'+k+'"></i>'}
+function tradeAllowed(){return !tradeBusy&&!window.TradeNet?.state()?.pending}
+function connectLobby(){
+ if(!window.Exchange)return;
+ window.Exchange.init({
+  avatar:(index,c)=>copyPhoto(sprites[index]?index:0,c),
+  balance:()=>({d:bag.d,c:bag.c}),setBusy:b=>{tradeBusy=b},
+  swap:(give,receive,id,player)=>{
+   if(!['d','c'].includes(give)||!['d','c'].includes(receive)||give===receive||bag[give]<1)return false;
+   bag[give]--;bag[receive]++;persist();updateHUD();return true
+  },
+  notify:n=>$('trade').classList.toggle('notified',!!n),
+  onClose:()=>{
+    tradeOpen=false;if(screen==='trade'){screen='';last=performance.now();resumeEvent()}
+    if(screen==='kitchen')kitchen();
+    if(screen==='end')resultScreen(over);updateHUD()
+  }
+ })
+}
+function trade(){
+ if(locked||tradeOpen||!window.Exchange||!step())return;
+ if(!screen){freezeEvent();screen='trade'}
+ tradeOpen=true;window.Exchange.open()
+}
+
 let pending=null,queueTimer=0;
 // A round has one pending event at a time: hide a card, compare a pair, or advance.
 function cancelEvent(){clearTimeout(queueTimer);pending=null}
@@ -254,56 +333,148 @@ function changeSound(){
 function mount(){
  if(el.length)return;
  for(let i=0;i<art.length;i++)sprites.push(makePortrait(i));
- for(let i=0;i<8;i++){
-   if(i===4){
-    const center=document.createElement('div');center.id='stage';
-    center.innerHTML='<div class="medal"><div class="purse"><svg aria-hidden="true"><use href="#i-star"/></svg><strong id="wallet">3</strong></div><span>Раунд</span><strong id="stageNo"></strong></div>';
-    field.append(center)
-   }
+ for(let i=0;i<16;i++){
    const b=document.createElement('button');b.type='button';b.className='tile';
-   b.innerHTML='<span class="turn" aria-hidden="true"><span class="back"><svg><use href="#crystal"/></svg></span><span class="portrait"><canvas></canvas></span></span><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span>';
-   field.append(b);el.push(b);b.addEventListener('click',()=>pick(i))
+   b.innerHTML='<span class="turn" aria-hidden="true"><span class="back"><span class="ice-glints"></span></span><span class="portrait"><canvas></canvas></span></span><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span>';
+   el.push(b);b.addEventListener('click',()=>pick(i))
  }
  for(let i=0;i<COUNT;i++){const p=document.createElement('i');$('lights').append(p);lights.push(p)}
 }
 function describe(i){
  const b=el[i],open=b.classList.contains('open'),active=selected.includes(i);
  b.setAttribute('aria-pressed',String(active));
- b.setAttribute('aria-label',positions[i]+'. '+(b.disabled?'Пара собрана':(open?art[round[i]][0]:'Закрытый кубик')+(active?', выбран':'')))
+ b.setAttribute('aria-label',(positions[i]+1)+'. '+(b.disabled?'Пара собрана':(open?art[round[i]][0]:'Закрытый кубик')+(active?', выбран':'')+(b.classList.contains('double')? ', двойная награда':'')+(b.classList.contains('available')?', можно усилить':'')))
 }
 function face(i,open){
  const b=el[i];b.classList.toggle('open',open);b.classList.toggle('selected',selected.includes(i));describe(i)
 }
-function deal(index){
- level=index;extraUsed=false;round=decks[index].slice();selected=[];status='';
- $('stageNo').textContent=(level+1)+' / 3';
- el.forEach((b,i)=>{
-  const n=round[i],a=art[n];
-  b.getAnimations().forEach(x=>x.cancel());
-  b.className='tile';b.disabled=false;b.dataset.id=n;
-  b.style.setProperty('--bg',a[1]);b.style.setProperty('--light',a[2]);b.style.setProperty('--edge',a[3]);
-  copyPhoto(n,b.querySelector('canvas'));describe(i);
-  if(index&&!reduced.matches)b.animate([{scale:'.3',opacity:0},{scale:'1',opacity:1}],{duration:225,delay:i*19,fill:'backwards',easing:'ease-out'})
- });
- updateHUD();note('Раунд '+(level+1)+'. Найдите четыре пары одинаковых эмоций.')
+let aiming=null,spins=2;
+function canAim(index){
+ return !el[index].disabled&&!brackets.some(z=>round[z.index]===round[index])
 }
-function bestKey(){return timed?'pairsHigh':'pairsRelaxedHigh'}
+function rotors(){
+ const enabled=spins>0&&state==='playing'&&el.some((_,index)=>canAim(index));
+ const free=brackets.filter(z=>!z.vertical&&z.collected&&!z.spent&&enabled);
+ if(!free.includes(aiming))aiming=null;
+ for(const z of brackets){
+  if(z.vertical||!z.collected)continue;
+  const ready=free.includes(z);
+  for(const b of z.parts){
+   b.classList.toggle('spring',ready);
+   b.classList.toggle('turning',ready&&aiming===z);
+   b.disabled=!ready;
+   b.setAttribute('aria-label',!ready?'Скобки использованы':aiming===z?'Отменить поворот':'Повернуть скобки. Осталось поворотов '+spins)
+  }
+ }
+ field.classList.toggle('aiming',!!aiming);
+ for(let i=0;i<el.length;i++){
+  const target=!!aiming&&canAim(i);
+  el[i].classList.toggle('available',target);
+  describe(i)
+ }
+ const r=$('rotate');
+ r.hidden=!free.length;$('rule').hidden=!r.hidden;
+ r.textContent=aiming?'Выберите кубик для ×2  ·  Отмена':'↻ Повернуть скобки  ·  '+spins+' из 2';
+ r.onclick=()=>aim(aiming||free[0]);
+ if(aiming){$('hint').disabled=true;$('tip').textContent=status==='У этой пары уже есть ×2'?status:'Выберите кубик в рамке'}
+}
+function aim(zone){
+ if(!zone||locked||screen||tradeOpen||!step()||zone.spent||!zone.collected||!spins||state!=='playing')return;
+ aiming=aiming===zone?null:zone;
+ status=aiming?'Выберите подсвеченный кубик':'';
+ if(aiming&&!reduced.matches)zone.parts.forEach(b=>b.querySelector('svg').animate([{rotate:'0deg'},{rotate:'90deg'}],{duration:285,easing:'ease-in-out'}));
+ sfx('tap',0);updateHUD();note(aiming?'Скобки повёрнуты. Выберите подсвеченный кубик.':'Поворот отменён.')
+}
+function transfer(i){
+ if(!canAim(i)){status='У этой пары уже есть ×2';note(status);updateHUD();return}
+ const z=aiming,target=el[i];z.spent=true;spins--;aiming=null;
+ const next={vertical:true,index:i,id:round[i],parts:[]};
+ brackets.push(next);
+ target.classList.add('double','vertical');
+ z.parts.forEach((b,k)=>{
+  const mark=document.createElement('span');mark.className='arch '+(k?'south':'north');
+  mark.setAttribute('aria-hidden','true');target.append(mark);next.parts.push(mark);
+  if(reduced.matches)return;
+  const a=b.getBoundingClientRect(),d=target.getBoundingClientRect();
+  const clone=b.querySelector('svg').cloneNode(true);
+  clone.setAttribute('aria-hidden','true');
+  Object.assign(clone.style,{pointerEvents:'none',position:'fixed',left:a.left+a.width*.31+'px',top:a.top+a.height*.13+'px',width:a.width*.38+'px',height:a.height*.74+'px',zIndex:9,fill:'#66ffff',stroke:'#fff',filter:'drop-shadow(0 0 6px #07eeff)',scale:k?'-1 1':'1 1'});
+  document.body.append(clone);
+  const x=d.left+d.width*.5-a.left-a.width*.5,y=d.top+d.height*(k?.97:.03)-a.top-a.height*.5;
+  clone.animate([{translate:'0px 0px',rotate:'0deg'},{translate:x*.55+'px '+(y*.55-28)+'px',rotate:'60deg',offset:.55},{translate:x+'px '+y+'px',rotate:'90deg'}],{duration:410,easing:'ease-in-out',fill:'both'}).finished.then(()=>clone.remove(),()=>clone.remove());
+  mark.animate([{opacity:0},{opacity:1}],{duration:120,delay:345,fill:'backwards'})
+ });
+ status='Вторая жизнь скобок!';sfx('stage');updateHUD();note('Двойная награда на кубике '+(positions[i]+1)+'.');
+ if(!selected.length&&!target.classList.contains('hinted'))pick(i)
+}
+function payBrackets(zone){
+ if(!zone)return;
+ zone.collected=true;
+ zone.parts.forEach((b,k)=>{
+  if(zone.vertical){b.remove();return}
+  if(!reduced.matches)b.animate([{translate:'0 0',opacity:1},{translate:(k?'-47%':'47%')+' 0',scale:1.13,filter:'brightness(1.45)',offset:.52},{translate:'0 0',scale:1,opacity:.8}],{duration:425,easing:'ease-in-out'});
+  b.classList.add('paid');b.disabled=true
+ })
+}
+
+function deal(){
+ aiming=null;spins=2;el.forEach(b=>b.querySelectorAll('.arch').forEach(t=>t.remove()));
+ field.replaceChildren();brackets.length=0;positions.length=0;
+ const decks=[shuffle([shuffle([1,3,5,7])[0],10]),shuffle([8,12]),shuffle([shuffle([0,2,4,6])[0],9]),shuffle([shuffle([11,14,15])[0],13])];
+ const all=decks.flat(),target=shuffle(decks.map(a=>a[0]));
+ const pool=shuffle([...all,...decks.map(a=>a[1])]);
+ const zones=[0,1,3,4].map(row=>({at:row*5+Math.floor(random()*3),id:target.shift(),parts:[]}));
+ let n=0;round=[];
+ for(let p=0;p<25;p++){
+  if(p===12){
+    const center=document.createElement('button');center.type='button';center.id='stage';center.title='Кухня и запасы';
+    center.innerHTML='<span class="cookIcon">🍳</span><strong>Кухня</strong><small id="ready"></small>';
+    center.addEventListener('click',()=>kitchen());field.append(center);continue
+  }
+  const zone=zones.find(z=>p>=z.at&&p<=z.at+2);
+  if(zone&&p!==zone.at+1){
+   const b=document.createElement('button');b.type='button';
+   b.className='bracket '+(p===zone.at?'before':'after');
+   if(!reduced.matches)b.animate([{translate:'0 -28%',opacity:.05},{translate:'0 6%',opacity:1,offset:.77},{translate:'0 0',opacity:1}],{duration:380,delay:35*p,fill:'backwards'});
+   b.setAttribute('aria-label','Скобка. Открыть кубик с двойной наградой');
+   b.innerHTML='<svg viewBox="0 0 42 100" aria-hidden="true"><path d="M37 5H20Q-11 50 20 95H37Q8 50 37 5Z"/></svg>';
+   b.addEventListener('click',()=>{if(!b.disabled){if(zone.collected)aim(zone);else if(!aiming)pick(zone.index)}});
+   zone.parts.push(b);field.append(b);continue
+  }
+  const b=el[n],id=zone?zone.id:pool.pop(),a=art[id];
+  b.getAnimations().forEach(x=>x.cancel());
+  b.className='tile';b.disabled=false;b.dataset.id=id;b.dataset.cell=p+1;
+  b.style.setProperty("--glint",((p%5)*.177+Math.floor(p/5)*.136-.26).toFixed(3)+"s");
+  if(zone){zone.index=n;brackets.push(zone);b.classList.add('double')}
+  b.style.setProperty('--bg',a[1]);b.style.setProperty('--light',a[2]);b.style.setProperty('--edge',a[3]);
+  positions.push(p);round.push(id);copyPhoto(id,b.querySelector('canvas'));describe(n);
+  field.append(b);n++
+ }
+ updateHUD();note('Найдите восемь пар. Маскот между голубыми скобками даёт двойную порцию.')
+}
 function bump(elem){if(!reduced.matches)elem.animate([{scale:1.2,color:'#ffdb63'},{scale:1}],{duration:300,easing:'ease-out'})}
 function updateHUD(){
- $('matched').textContent=hits;$('score').textContent=points.toLocaleString('ru-RU');$('best').textContent=high.toLocaleString('ru-RU');
- $('wallet').textContent=stars;
- $('wallet').setAttribute('aria-label','Звёзд в запасе '+stars);
- $('hint').disabled=stars<3||locked||state==='done'||!!field.querySelector('.hinted');
+ if(!$('ready'))return;
+ $('matched').textContent=hits;$('draniki').textContent=bag.d;$('cakes').textContent=bag.c;
+ const ready=canMake('d')+canMake('c');
+ $('ready').textContent=ready?'Готовить ×'+ready:'Запасы';
+ $('stockStrip').hidden=state==='waiting'&&!bag.i.some(Boolean);
+ $('stage').classList.toggle('ready',ready>0);
+ $('stage').setAttribute('aria-label','Кухня. Доступно блюд '+ready);
+ $('hint').disabled=(!freeHint&&bag.d<1)||locked||state==='done'||!!field.querySelector('.hinted')||(!freeHint&&!tradeAllowed());
+ $('hintCost').innerHTML=freeHint?'Бесплатно':'1 '+food('d');
+ $('hint').setAttribute('aria-label',freeHint?'Бесплатная подсказка':'Подсказка за один драник');
  $('extra').hidden=!timed;
- $('extra').disabled=!timed||extraUsed||stars<4||locked||state!=='playing';
+ $('extra').disabled=!timed||extraUsed||bag.c<1||locked||state!=='playing'||!tradeAllowed();
  $('extraLabel').textContent=extraUsed?'Взято':'+8 сек';
- $('extra').setAttribute('aria-label',extraUsed?'Дополнительное время уже взято в этом раунде':'Добавить 8 секунд за 4 звезды');
+ $('extra').setAttribute('aria-label',extraUsed?'Дополнительное время уже взято':'Добавить 8 секунд за одно пирожное');
  lights.forEach((v,i)=>v.classList.toggle('on',i<hits));
- $('tip').classList.toggle('combo',streak>=2&&state==='playing'&&!selected.length);
- $('tip').textContent=state==='waiting'?(timed?'Время пойдёт с первого нажатия':'Игра без таймера'):
- state==='done'?'Игра завершена':status||(selected.length?'Откройте второй кубик':streak>=2?'Подряд '+streak+'  ·  До цели '+(COUNT-hits):'Запоминайте, где спрятаны эмоции');
- renderTime()
+ $('stockStrip').innerHTML=bag.i.map((v,i)=>'<span title="'+ingredient[i]+'">'+produce(i)+' '+v+'</span>').join('');
+ $('tip').classList.toggle('combo',ready>0||streak>=2);
+ $('tip').textContent=state==='done'?'Игра завершена':status||(selected.length?'Откройте второй кубик':ready?'На кухне можно готовить!':state==='waiting'?(timed?'Таймер запустится с первого хода':'Игра без таймера'):'Между скобками награда ×2');
+ rotors();renderTime()
 }
+
 let displayed='';
 function renderTime(){
  const n=Math.ceil(Math.max(0,rem)/1000);
@@ -326,31 +497,42 @@ function clearHint(){
 function clearUI(){cancelEvent();clearHint();selected=[];el.forEach((b,i)=>face(i,false))}
 function reset(){
  locked=false;if(dialog.open)dialog.close();screen='';cancelEvent();
- state='waiting';high=Math.max(0,parseInt(get(bestKey(),'0'),10)||0);hits=streak=points=0;stars=3;extraUsed=false;rem=seconds*1000;
- rng=seed();
- // Each species appears in rounds one and two. The last board tests facial expressions.
- const bear=shuffle([0,2,4,6]),bison=shuffle([1,3,5,7]);
- const pack=ids=>shuffle([...ids,...ids]);
- const [first,second]=shuffle([bear[0],bison[0]]);
- const tricky=random()>.5?bear:bison;
- decks=[pack([first,8,9,11]),pack([second,10,12,13]),pack([14,15,tricky[1],tricky[2]])];
- newHosts();
- deal(0);wipeFx()
+ state='waiting';hits=streak=madeThisGame=chainBonus=0;freeHint=true;extraUsed=false;rem=seconds*1000;selected=[];status='';
+ rng=seed();newHosts();deal();wipeFx()
 }
+function flashTwin(i){
+ const b=el[i];if(!b.classList.contains('double'))return;
+ status='Двойная награда!';
+ if(reduced.matches)return;
+ const box=b.getBoundingClientRect();
+ const zone=brackets.find(z=>z.index===i);
+ zone.parts.forEach((v,j)=>{
+  v.animate([{scale:1},{scale:1.13,filter:'brightness(1.7)'},{scale:1}],{duration:790,easing:'ease-in-out'});
+  const im=document.createElement('canvas');copyPhoto(round[i],im);
+  im.className='echo';im.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px;background:'+art[round[i]][1];
+  document.body.append(im);
+  const direction=j?1:-1;
+  if(zone.vertical){im.animate([{opacity:0,translate:'0 0',scale:.6},{opacity:1,translate:'0 '+direction*55+'%',scale:.71,offset:.46},{opacity:0,translate:'0 '+direction*76+'%',scale:.64}],{duration:775,delay:125,easing:'ease-out'}).finished.then(()=>im.remove(),()=>im.remove());return}
+  const anim=im.animate([{opacity:0,translate:'0 0',scale:.64},{opacity:1,translate:(direction*55)+'% -12%',scale:.71,rotate:(direction*10)+'deg',offset:.36},{opacity:1,translate:(direction*63)+'% -13%',scale:.75,rotate:(direction*12)+'deg',offset:.66},{opacity:0,translate:(direction*70)+'% -28%',scale:.74}],{duration:805,delay:125,easing:'ease-out'});
+  anim.finished.finally(()=>im.remove())
+ })
+}
+
 function begin(){
  if(state==='waiting'){state='playing';last=performance.now();updateHUD()}
 }
 function pick(i){
  const b=el[i];
- if(!b||screen||locked||state==='done'||b.disabled||!step())return;
+ if(!b||screen||tradeOpen||locked||state==='done'||b.disabled||!step())return;
+ if(aiming){transfer(i);return}
  begin();cancelEvent();clearHint();status='';
  if(!selected.length||selected[0]===i){
-  selected=[i];face(i,true);sfx('tap',0);updateHUD();note(art[round[i]][0]+'. Найдите пару.');
-  schedule(1050,()=>{face(i,false);updateHUD()});
+  selected=[i];face(i,true);flashTwin(i);sfx('tap',0);updateHUD();note(art[round[i]][0]+'. Найдите пару.');
+  schedule(1050,()=>{face(i,false);status='';updateHUD()});
   return
  }
  const other=selected[0];
- selected.push(i);locked=true;face(other,true);face(i,true);sfx('tap',1);
+ selected.push(i);locked=true;face(other,true);face(i,true);flashTwin(i);sfx('tap',1);
  const id=round[i];
  if(round[other]===id){match(id);return}
  streak=0;status='Разные эмоции. Запомните их!';updateHUD();
@@ -360,40 +542,46 @@ function pick(i){
  })
 }
 function match(id){
- const pair=selected.slice();
- streak++;const award=100+25*(Math.min(streak,5)-1);points+=award;hits++;stars++;
- const final=hits===COUNT,complete=hits%4===0;
- if(final){state='celebrating';points+=stars*25;if(timed)points+=Math.ceil(rem/1000)*10}
- status=complete?'Все четыре пары найдены!':'Пара! +1 ★';updateHUD();bump($('score'));bump($('wallet'));
- note(art[id][0]+'. Пара найдена! '+hits+' из 12. Счёт '+points+'.');
- schedule(515,()=>{
-   celebrate(id);pair.forEach(i=>{el[i].classList.add('hit');burst(el[i],art[id][1])});
-   plus(award);sfx(complete&&!final?'stage':'pop',streak-1);
-   schedule(reduced.matches?65:250,()=>{
-     const focused=pair.includes(el.indexOf(document.activeElement));
-     selected=[];
-     pair.forEach(i=>{const b=el[i];b.className='tile gone';b.disabled=true;describe(i)});
-     if(final){locked=false;finish(true);return}
-     const next=()=>{
-       locked=false;status='';
-       if(!step())return;
-       if(complete)deal(level+1);else updateHUD();
-       if(focused)el.find(b=>!b.disabled)?.focus({preventScroll:true})
-     };
-     if(complete)schedule(285,next);else next()
-   })
+ const pair=selected.slice(),zone=brackets.find(z=>pair.includes(z.index));
+ const type=ingredients[id],qty=zone?2:1;
+ streak++;hits++;bag.i[type]+=qty;
+ const bonus=streak%2===0;
+ if(bonus){bag.i[type^1]++;chainBonus++}
+ persist();
+ const final=hits===COUNT;
+ if(final)state='celebrating';
+ status=ingredient[type]+' +'+qty+(bonus?' · '+ingredient[type^1]+' +1':'');
+ updateHUD();bump($('stage'));
+ note(art[id][0]+'. '+status+'. Найдено пар '+hits+' из 8.');
+ schedule(510,()=>{
+  celebrate(id,{type,qty,bonus});payBrackets(zone);
+  pair.forEach((i,j)=>{el[i].classList.add('hit');burst(el[i],art[id][1]);if(j<qty)flyToken(el[i],$('stage'),type,j*100)});
+  if(bonus)flyToken(el[pair[1]],$('stage'),type^1,215);
+  plus(qty+' '+glyph[type]+(bonus?' +1 '+glyph[type^1]:''));sfx(zone?'stage':'pop',streak-1);
+  schedule(reduced.matches?65:250,()=>{
+    const focused=pair.includes(el.indexOf(document.activeElement));
+    selected=[];
+    pair.forEach(i=>{const b=el[i];b.className='tile gone';b.disabled=true;describe(i)});
+    locked=false;
+    if(final){finish(true);return}
+    if(!step())return;
+    if(focused)el.find(b=>!b.disabled)?.focus({preventScroll:true});
+    updateHUD();
+  schedule(1100,()=>{if(!aiming)status='';updateHUD()})
+  })
  })
 }
+
 function hint(){
- if(locked||screen||stars<3||state==='done'||field.querySelector('.hinted')||!step())return;
+ if(aiming||locked||screen||(!freeHint&&(bag.d<1||!tradeAllowed()))||state==='done'||field.querySelector('.hinted')||!step())return;
  begin();cancelEvent();
  const first=selected[0]??el.findIndex(b=>!b.disabled);
  const other=round.findIndex((n,i)=>n===round[first]&&i!==first&&!el[i].disabled);
  if(other<0)return;
- stars-=3;streak=0;
+ if(freeHint)freeHint=false;else{bag.d--;persist()}streak=0;
  for(const i of [first,other]){face(i,true);el[i].classList.add('hinted')}
  status='Запомните эту пару';sfx('tap',2);updateHUD();
- note('Подсказка. Кубики '+positions[first]+' и '+positions[other]+'.');
+ note('Подсказка. Кубики '+(positions[first]+1)+' и '+(positions[other]+1)+'.');
  schedule(1650,()=>{clearHint();status='';updateHUD()})
 }
 const body=$('modalBody'),actions=$('modalActions');
@@ -403,12 +591,82 @@ function action(label,fn,style='secondary',icon=''){
  b.append(label);b.addEventListener('click',fn);actions.append(b);
  return b
 }
+function balances(){
+ return '<div class="myfood"><span>'+food('d')+' Драники <b>'+bag.d+'</b></span><span>'+food('c')+' Пирожные <b>'+bag.c+'</b></span></div>'
+}
+function flyToken(source,target,content,delay=0,layer=document.body){
+ if(reduced.matches||!source||!target)return;
+ const from=source.getBoundingClientRect(),to=target.getBoundingClientRect();
+ const x=from.left+from.width/2,y=from.top+from.height/2;
+ const dx=to.left+to.width/2-x,dy=to.top+to.height/2-y;
+ const icon=document.createElement('span');icon.className='flight';
+ icon.setAttribute('aria-hidden','true');icon.style.left=x+'px';icon.style.top=y+'px';
+ icon.innerHTML=Number.isInteger(content)?produce(content):food(content);
+ layer.append(icon);
+ const angle=dx<0?-1:1;
+ const path=[
+  {offset:0,opacity:0,transform:'translate(-50%,-50%) scale(.36)'},
+  {offset:.2,opacity:.99,transform:'translate(-50%,-50%) translate('+(dx*.12)+'px,'+(dy*.12-16)+'px) scale(1.05)'},
+  {offset:.5,opacity:1,transform:'translate(-50%,-50%) translate('+(dx*.47+angle*15)+'px,'+(dy*.47-30)+'px) rotate('+angle*18+'deg)'},
+  {offset:.92,opacity:.98,transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.74)'},
+  {offset:1,opacity:0,transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale(.25)'}
+ ];
+ icon.animate(path,{duration:530,delay,fill:'both',easing:'ease-in-out'}).finished.then(()=>icon.remove(),()=>icon.remove());
+}
+function cook(kinds){
+ if(!tradeAllowed()||screen!=='kitchen')return;
+ const gains=[];
+ for(const kind of kinds){
+  const qty=canMake(kind);if(!qty)continue;
+  const x=kind==='d'?0:2;
+  bag.i[x]-=qty;bag.i[x+1]-=qty;bag[kind]+=qty;bag.made+=qty;madeThisGame+=qty;
+  gains.push({kind,qty})
+ }
+ if(!gains.length)return;
+ persist();sfx('stage');updateHUD();
+ const summary=gains.map(({kind,qty})=>(kind==='d'?'Драники':'Пирожные')+' +'+qty).join('   ·   ');
+ kitchen(summary);note(summary);
+ if(reduced.matches)return;
+ for(const [j,{kind}] of gains.entries()){
+  const icon=body.querySelector('.myfood .food-'+kind),dest=icon.parentElement;
+  const row=$('make'+kind).closest('section');
+  flyToken(row.querySelector('div'),icon,kind,55*j,dialog);
+  icon.animate([{scale:1,rotate:'0deg'},{scale:1.22,rotate:'9deg',offset:.36},{scale:1,rotate:'0deg'}],{delay:410+j*55,duration:450,easing:'ease-out'});
+  for(let n=0;n<9;n++){
+   const star=document.createElement('i');star.className='sugar';star.setAttribute('aria-hidden','true');
+   star.style.background=['#fff5b3','#ffc854','#b6fcff'][n%3];
+   dest.append(star);
+   const a=n*Math.PI*2/9,r=n%2?34:49;
+   star.animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'translate('+Math.sin(a)*r*.65+'px,'+Math.cos(a)*r*.54+'px) scale(1.05)',offset:.32},{opacity:0,transform:'translate('+Math.sin(a)*r*1.3+'px,'+Math.cos(a)*r+'px) rotate(65deg) scale(.26)'}],{delay:425+j*55,duration:520,fill:'both',easing:'ease-out'}).finished.then(()=>star.remove(),()=>star.remove())
+  }
+ }
+}
+
+function kitchen(done=''){
+ if(!el.length||locked||tradeOpen||!step())return;
+ let message=typeof done==='string'?done:'';
+ if(!tradeAllowed())message='Завершите обмен, чтобы готовить.';
+ sheet('kitchen','Кухня','snow',balances()+'<div class="recipes">'+['d','c'].map((k,j)=>{
+  const amount=canMake(k),i=j*2;
+  const item=n=>'<span>'+produce(n)+' '+ingredient[n]+' <b>'+bag.i[n]+'</b></span>';
+  return '<section>'+food(k)+'<div>'+item(i)+item(i+1)+'</div><button class="primary cook" id="make'+k+'" '+((!amount||!tradeAllowed())?'disabled':'')+'>'+(amount?'Сделать ×'+amount:'Не хватает')+'</button></section>'
+ }).join('')+'</div><p class="kitchenmsg" role="status">'+(message||'Одно блюдо стоит по одной порции обоих ингредиентов.')+'</p>');
+ ['d','c'].forEach(k=>$('make'+k).onclick=()=>cook(k));
+ const bulk=canMake('d')&&canMake('c')&&tradeAllowed();
+ if(bulk)action('Приготовить всё · '+(canMake('d')+canMake('c')),()=>cook('dc'),'primary').id='allFood';
+ action(state==='done'?'К итогам':'Вернуться к игре',hide,bulk?'secondary':'primary');
+ action('Профиль и обмен',trade);
+ const film=document.createElement('a');film.className='linkbutton';film.target='_blank';film.rel='noopener noreferrer';film.href=location.protocol==='file:'?'https://heybomo.github.io/soyuzny-winter/games/snow-triples/recipes.mp4':'recipes.mp4';film.textContent='▶  Смотреть оба рецепта';actions.append(film);
+ openSheet()
+}
 function hide(){
- if(state==='done'){reset();return}
+ if(tradeOpen)return;
+ if(state==='done'){if(screen==='kitchen'){resultScreen(over);return}reset();return}
  last=performance.now();screen='';dialog.close();resumeEvent()
 }
+
 function sheet(which,title,icon,content){
- freezeEvent();screen=which;dialog.classList.toggle('won',which==='end'&&icon==='cup');$('modalName').textContent=title;$('badge').querySelector('use').setAttribute('href','#i-'+icon);
+ if(!screen)freezeEvent();screen=which;dialog.classList.toggle('won',which==='end'&&icon==='cup');$('modalName').textContent=title;$('badge').querySelector('use').setAttribute('href','#i-'+icon);
  body.innerHTML=content;actions.replaceChildren();
  $('close').setAttribute('aria-label',which==='end'?'Вернуться к новой игре':'Закрыть окно');
 }
@@ -421,24 +679,23 @@ function modeButton(){
  action(timed?'Начать без таймера':'Начать на время',()=>{timed=!timed;save('mode',timed?'timed':'relaxed');reset()})
 }
 function show(which){
- if(!el.length||screen||state==='celebrating'||state==='done'||!step())return;
+ if(!el.length||screen||locked||state==='celebrating'||state==='done'||!step())return;
  if(which==='help'){
-   sheet('help','Как играть','snow','<div class="examples" aria-hidden="true"><canvas></canvas><canvas></canvas></div>'+
-   '<p>Кубик закроется через секунду. Галочка покажет, где он был. Откройте второй с <b>такой же эмоцией</b>, чтобы разбить пару.</p>'+
-   '<p>В игре <b>три раунда по четыре пары</b>.'+(timed?' На всю игру 60 секунд. На паузе таймер можно отключить.':'')+'</p>'+
-   '<p>На старте <b>3 ★</b>. За пару получите ещё <b>1 ★</b>. Подсказка покажет пару за 3 ★.'+(timed?' Раз за раунд можно купить 8 секунд за 4 ★.':'')+'</p>'+
-   '<p>За совпадения подряд даём 100, 125, 150, 175 и далее 200 очков. Ошибка или подсказка прерывает серию.</p>'+
-   '<p>При победе каждая звезда в запасе даёт 25 очков'+(timed?', каждая оставшаяся секунда ещё 10':'')+'.</p>');
+   sheet('help','Как играть','snow','<div class="examples"><canvas></canvas><canvas></canvas></div>'+
+   '<p>Найдите <b>8 пар</b>'+(timed?' за 55 секунд':'')+'. Первый кубик через секунду закроется. Галочка сохранит выбор.</p>'+
+   '<p>Голубые скобки <b>( ×2 )</b> удваивают добычу с пары. Каждая вторая пара подряд даёт бонус к рецепту.</p><p><b>↻ Два поворота за раунд.</b> Нажмите на освободившиеся скобки и выберите подсвеченный кубик. Скобки охватят его сверху и снизу. До шести пар получат ×2.</p>'+
+   '<p>Нажмите <b>«Кухня»</b> в центре. Картофель и лук дают драник, печенье и какао дают пирожное. Остатки переходят в следующую игру.</p>'+
+   '<p>Первая подсказка бесплатная, следующие стоят по дранику. Пирожное даёт ещё 8 секунд один раз за игру. На паузе можно отключить таймер.</p>');
    body.querySelectorAll('canvas').forEach(c=>copyPhoto(0,c));
    action('Понятно',hide,'primary')
  }else{
-   sheet('pause','Пауза','pause','<p>Найдено пар <b>'+hits+' из 12</b></p><p>'+(timed?'Осталось времени <b>'+$('clock').textContent+'</b>':'Игра без таймера')+'</p>');
+   sheet('pause','Пауза','pause','<p>Найдено пар <b>'+hits+' из 8</b></p><p>'+(timed?'Осталось времени <b>'+$('clock').textContent+'</b>':'Игра без таймера')+'</p>');
    action('Продолжить',hide,'primary');action('Начать заново',()=>reset(), 'secondary','redo');modeButton()
  }
  openSheet()
 }
 async function share(btn){
- const msg='Мой результат в игре «Снежные пары» телеканала «Союзный» — '+points+' очков'+(timed?' за минуту':' без таймера')+'! Сколько наберёшь ты?';
+ const msg='Снежные пары на «Союзном»! Нашлось '+hits+' пар из 8. Приготовлено угощений за игру — '+madeThisGame+'. Попробуй и ты!';
  const url=/^https?:$/.test(location.protocol)?location.href.split(/[?#]/)[0]:'';
  if(navigator.share){
    try{await navigator.share({title:'Снежные пары',text:msg,...(url?{url}:{})});return}catch(e){if(e.name==='AbortError')return}
@@ -455,58 +712,54 @@ async function share(btn){
  try{await navigator.clipboard.writeText(str)}catch{if(!fallback()){btn.textContent='Выделите и скопируйте текст';return}}
  btn.textContent='Результат скопирован!'
 }
+function resultScreen(win){
+ const available=canMake('d')+canMake('c');
+ sheet('end',win?'Все пары найдены!':'Время вышло',win?'cup':'clock',
+   '<p>Собрано пар <b>'+hits+' из 8</b> · Бонусов за серии <b>'+chainBonus+'</b></p>'+balances()+
+   '<p>'+(available?'На кухне можно приготовить ещё <b>'+available+'</b>.':'Приготовлено за игру <b>'+madeThisGame+'</b>')+'</p>');
+ action(available?'На кухню · '+available:'Кухня и запасы',()=>kitchen(),'primary');
+ action('Играть ещё',()=>reset(),'secondary','redo');
+ action('Профиль и обмен',trade);
+ const b=action('Поделиться',()=>share(b),'linkbutton','share');
+ const link=document.createElement('a');link.className='linkbutton';link.target='_blank';link.href='https://soyuzny.media/';link.rel='noopener noreferrer';link.innerHTML='<svg><use href="#i-live"/></svg>Смотреть эфир';actions.append(link);openSheet()
+}
 function finish(win){
  if(state==='done')return;
- state='done';clearUI();const record=points>high;
- if(record){high=points;save(bestKey(),points)}
- const bonus=win&&timed?Math.ceil(rem/1000)*10:0;
- updateHUD();sfx(win?'win':'end');
- sheet('end',win?'С Новым годом!':'Время вышло',win?'cup':'clock',
-   '<div class="scoreTotal">'+points.toLocaleString('ru-RU')+'</div><b>'+(record?'Новый рекорд!':'Очки за игру')+'</b><p>'+(win?'Все 12 пар найдены!':'Найдено пар <b>'+hits+' из 12</b>')+'</p>'+
-   (win?'<div class="record">За звёзды +'+stars*25+(bonus?' · За время +'+bonus:'')+'</div>':''));
-
- action('Играть ещё',()=>reset(),'primary','redo');
- const b=action('Поделиться результатом',()=>share(b),'secondary','share');
- if(!win&&timed)modeButton();
- const link=document.createElement('a');link.className='linkbutton';link.target='_blank';link.href='https://soyuzny.media/';link.rel='noopener noreferrer';
- link.innerHTML='<svg><use href="#i-live"/></svg>Смотреть эфир';actions.append(link);
- openSheet()
+ state='done';over=win;clearUI();updateHUD();sfx(win?'win':'end');resultScreen(win)
 }
-$('sound').addEventListener('click',()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();if(sound)sfx('tap',2);else audio.mute()});
 $('extra').addEventListener('click',()=>{
- if(!timed||stars<4||extraUsed||locked||screen||state!=='playing'||!step())return;
- stars-=4;extraUsed=true;rem+=8000;updateHUD();bump($('clock'));sfx('stage');
- note('Плюс восемь секунд. Осталось звёзд '+stars+'.')
+ if(!timed||bag.c<1||!tradeAllowed()||extraUsed||locked||screen||state!=='playing'||!step())return;
+ bag.c--;persist();extraUsed=true;rem+=8000;updateHUD();bump($('clock'));sfx('stage');note('Плюс восемь секунд.')
 });
+$('trade').addEventListener('click',trade);
+$('stash').addEventListener('click',()=>kitchen());
+$('sound').addEventListener('click',()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();if(sound)sfx('tap',2);else audio.mute()});
 $('pause').addEventListener('click',()=>show('pause'));$('help').addEventListener('click',()=>show('help'));$('hint').addEventListener('click',()=>{if(el.length)hint()});
 $('close').addEventListener('click',hide);
 dialog.addEventListener('cancel',e=>{e.preventDefault();hide()});
 dialog.addEventListener('click',e=>{if(e.target===dialog&&screen!=='end')hide()});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&state==='playing'&&!screen)show('pause');
+ if(document.hidden&&state==='playing'&&!screen&&!locked)show('pause');
  if(document.hidden)audio.mute()
 });
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||screen||!el.length||e.repeat)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||tradeOpen||screen||!el.length||e.repeat)return;
+ if(e.key==='Escape'&&aiming){e.preventDefault();aim(aiming);return}
  if(e.key==='Escape'||e.code==='KeyP'){e.preventDefault();show('pause');return}
- if(/^[1-9]$/.test(e.key)){
-  const i=positions.indexOf(Number(e.key));
-  if(i>=0&&!el[i].disabled){el[i].focus({preventScroll:true});pick(i)}
-  return
- }
- const i=el.indexOf(document.activeElement);
- if(i>=0&&e.key.startsWith('Arrow')){
-   e.preventDefault();
-   const step={ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[e.key];
-   let where=positions[i]-1;
-   for(let k=0;k<9;k++){
-    where=(where+step+9)%9;
-    const dest=el[positions.indexOf(where+1)];
-    if(dest&&dest!==el[i]&&!dest.disabled){dest.focus({preventScroll:true});return}
+ if(tradeOpen)return;
+ const b=document.activeElement;
+ if(field.contains(b)&&e.key.startsWith('Arrow')){
+   e.preventDefault();const step={ArrowUp:-5,ArrowDown:5,ArrowLeft:-1,ArrowRight:1}[e.key];
+   let p=[...field.children].indexOf(b);
+   for(let k=0;k<25;k++){
+    p=(p+step+25)%25;
+    const dest=field.children[p];
+    if(dest&&dest!==b&&!dest.disabled&&!dest.classList.contains('bracket')){dest.focus({preventScroll:true});return}
    }
-   el.find(b=>!b.disabled&&b!==el[i])?.focus({preventScroll:true})
+   el.find(v=>!v.disabled&&v!==b)?.focus({preventScroll:true})
  }
 });
+
 // Separate camera planes preserve the aspect ratios of the characters and branches.
 const scene=document.querySelector('.scene');
 const hover=matchMedia('(hover:hover) and (pointer:fine)');
@@ -537,7 +790,7 @@ function wipeFx(){pieces=[];fx.clearRect(0,0,w,h);dirty=false}
 function burst(b,color){
  if(reduced.matches)return;
  const box=b.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
- for(let j=0;j<20;j++){
+ for(let j=0;j<12;j++){
    const a=j*2.4,v=box.width*(.42+Math.random()*1.65),d=box.width*.13;
    pieces.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,life:.36+Math.random()*.32,t:0,r:(.035+Math.random()*.067)*box.width,spin:(Math.random()-.5)*17,angle:a,c:['#fff',color,'#ffec82','#a5edff'][j%4],spark:j%3===0})
  }
@@ -545,7 +798,7 @@ function burst(b,color){
 function plus(amt){
  if(reduced.matches)return;
  const b=field.getBoundingClientRect();
- pieces.push({label:'+'+amt,x:b.x+b.width/2,y:b.y+b.height*.48,life:.72,t:0,vy:-98,vx:0,r:b.width*.098})
+ pieces.push({label:'+'+amt,x:b.x+b.width/2,y:b.y+b.height*.48,life:.72,t:0,vy:-98,vx:0,r:b.width*.063})
 }
 function paint(now){
  const dt=Math.max(0,Math.min(.075,(now-prevT)/1000));
@@ -586,8 +839,10 @@ if(reduced.addEventListener)reduced.addEventListener('change',snow);
 function loadImage(image,src){
  return new Promise((ok,fail)=>{image.onload=ok;image.onerror=fail;image.src=src})
 }
-Promise.all([loadImage(asset,PORTRAITS),...atlas.map((im,i)=>loadImage(im,sheetURLs[i]))]).then(()=>{
- prepGifts();mount();changeSound();snow();reset();
+Promise.all([loadImage(asset,PORTRAITS),loadBag(),...atlas.map((im,i)=>loadImage(im,sheetURLs[i]))]).then(()=>{
+ prepGifts();mount();connectLobby();changeSound();snow();reset();
  setInterval(()=>{if(state==='playing'&&timed&&!screen)step()},100)
 }).catch(err=>{console.error(err);$('instruction').textContent='Не удалось загрузить картинки. Обновите страницу.'});
 })();
+
+document.getElementById('stockStrip').addEventListener('click',()=>document.getElementById('stash').click());
