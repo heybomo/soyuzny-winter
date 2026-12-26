@@ -388,16 +388,19 @@ function aim(zone){
 }
 function laneFor(i){
  if(!canAim(i))return [];
- const lane=[i],p=positions[i];
- for(let off=5;off<=10&&lane.length<3;off+=5){
-  const n=positions.indexOf(p-off);if(n<0||!canAim(n))break;
-  lane.unshift(n)
+ // Compare every legal contiguous window containing the chosen cube.
+ // On a four-tile line, avoid wasting a charge on both halves of a pair.
+ const p=positions[i];
+ let best=[i],score=0;
+ for(let len=3;len>0;len--){
+  for(let offset=1-len;offset<=0;offset++){
+   const line=Array.from({length:len},(_,j)=>positions.indexOf(p+(offset+j)*5));
+   if(!line.every(n=>n>=0&&canAim(n)))continue;
+   const value=new Set(line.map(n=>round[n])).size*10+len;
+   if(value>score){best=line;score=value}
+  }
  }
- for(let off=5;off<=10&&lane.length<3;off+=5){
-  const n=positions.indexOf(p+off);if(n<0||!canAim(n))break;
-  lane.push(n)
- }
- return lane
+ return best
 }
 function highlightLane(i){
  const lane=aiming&&i!==null?laneFor(i):[];
