@@ -418,3 +418,43 @@ h2{font-size:clamp(28px,4vw,37px)}
 #board .tile .tick{z-index:6}
 @media(max-width:365px){.recipes>section>div{font-size:12px}.recipes>section>div>span{gap:2px}.recipes>section{padding-inline:6px}#rotate{font-size:13px}}
 @media(max-height:700px){#modal:has(.recipes) .modalContent{padding-block:14px}.recipes>section{padding-block:6px;margin-block:7px}.myfood .dish{height:34px;width:34px}#modal:has(.recipes) .buttons{gap:8px}#modal:has(.recipes) #modalBody p{margin-block:8px}}
+
+/* A mint caustic at the rim, gold motes and a highly legible reward coin. */
+#board .tile.double .back{
+ border:2px solid #ecffff;
+ box-shadow:inset 0 0 0 2px #60fff2,inset 0 0 13px #28ffcc,0 0 5px 1px #58fff2,0 0 14px 2px #1dffee9e,0 4px 0 #13a0bc
+}
+#board .tile.double .back:before{
+ background:radial-gradient(circle at center,transparent 16%,#01ffd656 48%,#0bffea70 77%,#b4fff7b5);
+ box-shadow:inset 0 0 0 1.8px #7fffd9,inset 0 0 9px #0dfcee;
+}
+#board .tile.double:not(.selected):before{
+ content:"";position:absolute;inset:-1.4% -1.5% 2.8%;pointer-events:none;border-radius:16%;
+ background:#79fff6;box-shadow:0 0 6px 2px #2cfaf5,0 0 13px 3px #4fffff9e;opacity:.76
+}
+#board .tile.double .back:after{display:none}
+#board .tile.double:after{
+ content:'×2';display:grid;place-items:center;position:absolute;pointer-events:none;right:0;bottom:2.5%;z-index:5;
+ font-size:clamp(11px,calc(var(--board)*.032),18px);font-weight:1000;color:#693000;
+ background:linear-gradient(#fffac4,#ffde50 55%,#ffb423);box-shadow:0 2px 0 #bc6611,0 2px 4px #12285bcc,0 0 7px #ffda65a1;
+ border:1.5px solid #fffed0;border-radius:12px;padding:0 .28em;line-height:1.16
+}
+#board .tile.double .ice-glints{
+ background:radial-gradient(ellipse at 25% 19%,#fcffebb3 0%,transparent 24%),linear-gradient(133deg,#35fff246,transparent 32%,#0cffc82e 60%,transparent 73%)
+}
+#board .tile.double .ice-glints:after{
+ opacity:1;width:36%;height:36%;top:16%;left:18%;
+ background:radial-gradient(circle,#fff 24%,#fff297 38%,#ffbc0a 70%);transform:translate(-50%,-50%) scale(.8)
+}
+#board .tile.double .portrait{outline:2px solid #aaffed;box-shadow:0 0 15px #23ffda,inset 0 1px 5px #fff9}
+#board .tile.double.selected .back,#board .tile.double.selected .portrait{outline:2px solid #ffdf57;box-shadow:0 0 13px #ffce00,inset 0 0 2px #fff}
+@media (prefers-reduced-motion:no-preference){
+ #board .tile.double:not(.selected):before{animation:aura 3.2s ease-in-out var(--glint) infinite}
+ #board .tile.double .ice-glints:after{animation:glowStar 3.65s ease-in-out var(--glint) infinite}
+ #board .tile.double .ice-glints:before{animation-duration:3.85s}
+}
+@keyframes aura{0%,100%{opacity:.42;scale:.99}50%{opacity:1;scale:1.025}}
+@keyframes glowStar{0%,100%{opacity:.58;transform:translate(-50%,-50%) scale(.54) rotate(-12deg)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.02) rotate(12deg)}65%{opacity:.64;transform:translate(-50%,-50%) scale(.61) rotate(15deg)}}
+#board.aiming .tile.lanePreview{box-shadow:0 0 0 3px #8dffe6,0 0 12px 3px #4dfff3}
+#board.aiming .tile.lanePreview .back:before{background:#08ffdc4a}
+#board .tile.vertical .arch{border-color:#86fff8;filter:drop-shadow(0 1px 2px #04314b) drop-shadow(0 -1px 2px #04314b)}

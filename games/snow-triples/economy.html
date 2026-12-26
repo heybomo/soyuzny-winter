@@ -25,20 +25,20 @@
 <path d="M1249.07 109.812C1249.07 69.2915 1236.99 31.5933 1216.22 0.124983L1165.5 0.124981C1192.58 28.7168 1209.19 67.3251 1209.19 109.812C1209.19 152.3 1192.58 190.908 1165.5 219.5L1216.22 219.5C1236.99 188.032 1249.07 150.333 1249.07 109.812Z" fill="#007BFF"/>
 </svg>
 </div><div class="eyebrow">Экономика игры</div><h1>Снежные пары</h1>
-<p>Найдите <strong>8 пар за 55 секунд</strong> или без таймера. Награда с нулевым запасом — <strong>6–9 блюд</strong>.</p></header>
+<p>Найдите <strong>8 пар за 55 секунд</strong> или без таймера. Награда с нулевым запасом — <strong>6–10 блюд</strong>.</p></header>
 <div class="grid">
 <section class="block"><div class="cap"><h2>Награда за поле</h2><button class="reset" type="button" id="reset">Сбросить</button></div>
-<p class="explain">Поле 5 × 5 вмещает 16 кубиков, 4 пары скобок и кухню. Маскот даёт 1 порцию, второй в скобках — 2. База — по 3 каждого вида, всего 12.</p>
+<p class="explain">На поле 5 × 5 в скобках светятся 7 из 16 кубиков (1 + 1 + 2 + 3). У трёх пар обе картинки в разных скобках, у четвёртой — одна. Бонус ×2 действует раз за пару. База — по 3 порции, всего 12.</p>
 <div class="tabs" aria-label="Примеры бонусов"><button data-p="0">База</button><button data-p="1">Серия</button><button data-p="2">С избытком</button><button data-p="3">Максимум</button></div>
-<div class="sheet head"><span>Ингредиент</span><span title="Дополнительное удвоение">Поворот</span><span>За серии</span><span>Запас</span><span>Всего</span></div>
+<div class="sheet head"><span>Ингредиент</span><span title="Дополнительно усиленная пара">Ещё ×2</span><span>За серии</span><span>Запас</span><span>Всего</span></div>
 <div id="items"></div>
-<div class="meter"><strong id="turns"></strong><strong id="bon"></strong><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-<p class="hint">Отметьте до двух поворотов (+1 к разным ингредиентам). За каждую вторую пару подряд добавьте второй ингредиент рецепта. Ошибка или подсказка прерывает серию. Запас — остаток до игры.</p>
+<div class="meter"><strong id="boosts"></strong><strong id="bon"></strong><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+<p class="hint"><b>Флажок — ещё одна пара ×2</b> (+1 порция). За 2 поворота можно усилить до 4 новых пар. За каждую вторую пару подряд добавьте второй ингредиент рецепта. Ошибка или подсказка сбивает серию. Запас — остаток до игры.</p>
 <div class="result" aria-live="polite">
 <div><span><b id="dishes"></b>Всего блюд</span><span><b id="pancakes"></b>Драники</span><span><b id="cakes"></b>Пирожные</span></div><p id="left"></p><p id="outcome"></p></div>
 <p class="recipes"><b>Драник</b> = 1 картофель + 1 лук. <b>Пирожное</b> = 1 печенье + 1 какао.</p>
 <p class="mini">Готовка — по нажатию на кухне. Блюда и остатки сохраняются. Расчёт дан до трат и обмена.</p>
-<details><summary>Как проверить расчёт</summary><p>У каждого ингредиента 3 базовых порции, до 1 за поворот и до 2 за серии. За 8 совпадений подряд добавку дают пары 2, 4, 6 и 8. К картофелю идёт лук, к какао — печенье. Каждое блюдо требует обоих компонентов. Выберите «Максимум». С пустым складом из 12 + 2 + 4 порций получится 5 драников и 4 пирожных.</p></details>
+<details><summary>Как проверить расчёт</summary><p>Каждый ингредиент приносят две пары. Сначала одна даёт 2 порции, другая 1. После усиления второй пары получается 2 + 2. Бонусы за серию из 8 совпадений дают пары 2, 4, 6 и 8. К картофелю идёт лук, к какао — печенье. Для каждого блюда берём меньшее из двух количеств. Сценарий «Максимум» даёт по одному бонусу каждого вида. Из 12 + 4 + 4 порций получатся 5 драников и 5 пирожных.</p></details>
 </section>
 <aside class="aside">
 <section class="block"><div class="cap"><h2>Почему 55 секунд</h2></div>
@@ -50,11 +50,11 @@
 <p class="fine">Выбор — время на кубик. «Забывает» — вероятность забыть открытый кубик после хода. ≈100% — округление.</p>
 <p class="mini"><b>Доля побед медленного игрока</b></p>
 <div class="time"><span>50 с<b>58,7%</b></span><span class="pick">55 с<b>77,9%</b></span><span>60 с<b>89,0%</b></span></div>
-<p class="explain">При 55 с доля побед на 19,2 п. п. выше, чем при 50 с. Для спокойной игры оставьте режим без таймера.</p>
-<p class="fine lead">Модель без данных игроков и без затрат времени на повороты.</p>
+<p class="explain">При 55 с доля побед на 19,2 п. п. выше, чем при 50 с.</p>
+<p class="fine lead">Это модель без данных игроков. Время на повороты исключено.</p>
 </section>
 <section class="block"><div class="cap"><h2>Повороты и траты</h2></div>
-<div class="rows"><p><b>После начальной пары ×2</b> нажмите её скобку и выберите кубик без удвоения. Скобки повернутся на 90° и охватят его сверху и снизу. Повторно усилить любой из двух кубиков нельзя. Всего до 6 пар ×2.</p><p><b>Подсказка.</b> Первая за игру бесплатна, дальше по 1 дранику.</p>
+<div class="rows"><p><b>Два поворота за партию.</b> Освободите ряд, поверните скобки и выберите кубик. Скобки охватят 1–3 соседних доступных кубика по вертикали. Можно усилить ещё по паре каждого вида, всего до 8 пар ×2.</p><p><b>Подсказка.</b> Первая за игру бесплатна, дальше по 1 дранику.</p>
 <p><b>Ещё 8 секунд</b> за 1 пирожное, раз за игру с таймером.</p>
 <p><b>Обмен 1 к 1</b> по коду с игроком или с помеченным ботом. Всё виртуально, серверного учёта нет.</p>
 <div class="nudge"><b>Совет.</b> Если в запасе лишний картофель, поворот на лук поможет приготовить ещё один драник.</div></div>
@@ -66,24 +66,24 @@ const el=id=>document.getElementById(id);
 const names=['Картофель','Лук','Печенье','Какао'],people=['Зубр и заяц','Аист и барс','Лиса и медведь','Манул и тигр'];
 const presets=[[0,0,0,0],[1,1,1,1],[2,0,2,0],[1,1,1,1]];
 let bonus=presets[0].slice();
-const turn=i=>Number(el('turn'+i).checked),turnCount=()=>names.reduce((sum,n,i)=>sum+turn(i),0);
-el('items').innerHTML=names.map((n,i)=>'<div class="sheet"><div><b>'+n+'</b><small>'+people[i]+'</small></div><label class="rotate"><input type="checkbox" id="turn'+i+'" aria-label="Удвоить вторую пару. '+n+'"></label><div class="step"><button aria-label="Уменьшить бонус. '+n+'" id="minus'+i+'">−</button><output id="b'+i+'"></output><button aria-label="Увеличить бонус. '+n+'" id="plus'+i+'">+</button></div><input id="s'+i+'" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="Начальный запас. '+n+'"><span class="total" id="t'+i+'"></span></div>').join('');
+const boost=i=>Number(el('boost'+i).checked),boostCount=()=>names.reduce((sum,n,i)=>sum+boost(i),0);
+el('items').innerHTML=names.map((n,i)=>'<div class="sheet"><div><b>'+n+'</b><small>'+people[i]+'</small></div><label class="rotate"><input type="checkbox" id="boost'+i+'" aria-label="Дополнительная пара ×2. '+n+'"></label><div class="step"><button aria-label="Уменьшить бонус. '+n+'" id="minus'+i+'">−</button><output id="b'+i+'"></output><button aria-label="Увеличить бонус. '+n+'" id="plus'+i+'">+</button></div><input id="s'+i+'" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="Начальный запас. '+n+'"><span class="total" id="t'+i+'"></span></div>').join('');
 const count=()=>bonus.reduce((x,y)=>x+y,0);
 const stock=i=>{const n=Math.floor(Number(el('s'+i).value));return Number.isSafeInteger(n)&&n>=0?n:0};
 function view(){
- let b=count(),r=turnCount(),extras=bonus.map((x,i)=>x+turn(i)),a=extras.map((x,i)=>3+x+stock(i)),u=Math.min(a[0],a[1]),v=Math.min(a[2],a[3]);
- a.forEach((amount,i)=>{el('turn'+i).disabled=r>=2&&!turn(i);el('minus'+i).disabled=bonus[i]<=0;el('plus'+i).disabled=b>=4||bonus[i]>=2;el('b'+i).textContent=bonus[i];el('t'+i).textContent=amount});
- document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',String(presets[+x.dataset.p].every((v,i)=>bonus[i]===v&&turn(i)===Number(+x.dataset.p===3&&i<2)))));
+ let b=count(),r=boostCount(),extras=bonus.map((x,i)=>x+boost(i)),a=extras.map((x,i)=>3+x+stock(i)),u=Math.min(a[0],a[1]),v=Math.min(a[2],a[3]);
+ a.forEach((amount,i)=>{el('minus'+i).disabled=bonus[i]<=0;el('plus'+i).disabled=b>=4||bonus[i]>=2;el('b'+i).textContent=bonus[i];el('t'+i).textContent=amount});
+ document.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',String(presets[+x.dataset.p].every((v,i)=>bonus[i]===v&&boost(i)===Number(+x.dataset.p===3)))));
  document.querySelectorAll('.dots i').forEach((x,i)=>x.classList.toggle('on',i<b));
- el('turns').textContent='Повороты '+r+' из 2';el('bon').textContent='За серии '+b+' из 4';el('pancakes').textContent=u;el('cakes').textContent=v;el('dishes').textContent=u+v;
+ el('boosts').textContent='Новых пар ×2 — '+r+' из 4';el('bon').textContent='За серии '+b+' из 4';el('pancakes').textContent=u;el('cakes').textContent=v;el('dishes').textContent=u+v;
  const rest=a.map((n,i)=>n-(i<2?u:v)),left=rest.map((n,i)=>n?names[i].toLowerCase()+' × '+n:'').filter(Boolean);
  el('left').textContent=left.length?'Останется на складе — '+left.join(', ')+'.':'После готовки склад ингредиентов пуст.';
  const extra=Math.min(extras[0],extras[1])+Math.min(extras[2],extras[3]);
- el('outcome').textContent='Если начать без запаса, 6 + '+extra+' = '+(6+extra)+' блюд.'+(b+r>0&&!extra?' Для прибавки нужны оба ингредиента.':'')
+ el('outcome').textContent='Без запаса получится 6 + '+extra+' = '+(6+extra)+' блюд.'+(b+r>0&&!extra?' Для прибавки нужны оба ингредиента.':'')
 }
-function preset(p){bonus=presets[p].slice();names.forEach((n,i)=>el('turn'+i).checked=p===3&&i<2);view()}
+function preset(p){bonus=presets[p].slice();names.forEach((n,i)=>el('boost'+i).checked=p===3);view()}
 function reset(){names.forEach((n,i)=>el('s'+i).value=0);preset(0)}
-names.forEach((n,i)=>{el('turn'+i).onchange=view;el('plus'+i).onclick=()=>{if(count()<4&&bonus[i]<2)bonus[i]++;view()};el('minus'+i).onclick=()=>{if(bonus[i])bonus[i]--;view()};let x=el('s'+i);x.oninput=()=>{if(x.value!=='')x.value=stock(i);view()};x.onchange=()=>{x.value=stock(i);view()};x.onfocus=()=>x.select()});
+names.forEach((n,i)=>{el('boost'+i).onchange=view;el('plus'+i).onclick=()=>{if(count()<4&&bonus[i]<2)bonus[i]++;view()};el('minus'+i).onclick=()=>{if(bonus[i])bonus[i]--;view()};let x=el('s'+i);x.oninput=()=>{if(x.value!=='')x.value=stock(i);view()};x.onchange=()=>{x.value=stock(i);view()};x.onfocus=()=>x.select()});
 document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>preset(+x.dataset.p));
 el('reset').onclick=reset;view();
 </script></body></html>

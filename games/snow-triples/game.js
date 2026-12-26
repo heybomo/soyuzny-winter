@@ -336,7 +336,8 @@ function mount(){
  for(let i=0;i<16;i++){
    const b=document.createElement('button');b.type='button';b.className='tile';
    b.innerHTML='<span class="turn" aria-hidden="true"><span class="back"><span class="ice-glints"></span></span><span class="portrait"><canvas></canvas></span></span><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span>';
-   el.push(b);b.addEventListener('click',()=>pick(i))
+   el.push(b);b.addEventListener('click',()=>pick(i));
+   b.addEventListener('pointerenter',()=>{if(aiming)highlightLane(i)});b.addEventListener('pointerleave',()=>highlightLane(null));
  }
  for(let i=0;i<COUNT;i++){const p=document.createElement('i');$('lights').append(p);lights.push(p)}
 }
@@ -350,7 +351,7 @@ function face(i,open){
 }
 let aiming=null,spins=2;
 function canAim(index){
- return !el[index].disabled&&!brackets.some(z=>round[z.index]===round[index])
+ return !el[index].disabled&&!brackets.some(z=>z.indices.some(m=>round[m]===round[index]))
 }
 function rotors(){
  const enabled=spins>0&&state==='playing'&&el.some((_,index)=>canAim(index));
@@ -366,7 +367,7 @@ function rotors(){
    b.setAttribute('aria-label',!ready?'Скобки использованы':aiming===z?'Отменить поворот':'Повернуть скобки. Осталось поворотов '+spins)
   }
  }
- field.classList.toggle('aiming',!!aiming);
+ field.classList.toggle('aiming',!!aiming);if(!aiming)highlightLane(null);
  for(let i=0;i<el.length;i++){
   const target=!!aiming&&canAim(i);
   el[i].classList.toggle('available',target);
@@ -374,9 +375,9 @@ function rotors(){
  }
  const r=$('rotate');
  r.hidden=!free.length;$('rule').hidden=!r.hidden;
- r.textContent=aiming?'Выберите кубик для ×2  ·  Отмена':'↻ Повернуть скобки  ·  '+spins+' из 2';
+ r.textContent=aiming?'×2 по вертикали  ·  Отмена':'↻ Повернуть скобки  ·  '+spins+' из 2';
  r.onclick=()=>aim(aiming||free[0]);
- if(aiming){$('hint').disabled=true;$('tip').textContent=status==='У этой пары уже есть ×2'?status:'Выберите кубик в рамке'}
+ if(aiming){$('hint').disabled=true;$('tip').textContent=status==='У этой пары уже есть ×2'?status:'До трёх кубиков подряд'}
 }
 function aim(zone){
  if(!zone||locked||screen||tradeOpen||!step()||zone.spent||!zone.collected||!spins||state!=='playing')return;
@@ -385,17 +386,35 @@ function aim(zone){
  if(aiming&&!reduced.matches)zone.parts.forEach(b=>b.querySelector('svg').animate([{rotate:'0deg'},{rotate:'90deg'}],{duration:285,easing:'ease-in-out'}));
  sfx('tap',0);updateHUD();note(aiming?'Скобки повёрнуты. Выберите подсвеченный кубик.':'Поворот отменён.')
 }
+function laneFor(i){
+ if(!canAim(i))return [];
+ const lane=[i],p=positions[i];
+ for(let off=5;off<=10&&lane.length<3;off+=5){
+  const n=positions.indexOf(p-off);if(n<0||!canAim(n))break;
+  lane.unshift(n)
+ }
+ for(let off=5;off<=10&&lane.length<3;off+=5){
+  const n=positions.indexOf(p+off);if(n<0||!canAim(n))break;
+  lane.push(n)
+ }
+ return lane
+}
+function highlightLane(i){
+ const lane=aiming&&i!==null?laneFor(i):[];
+ el.forEach((card,j)=>card.classList.toggle('lanePreview',lane.includes(j)))
+}
 function transfer(i){
  if(!canAim(i)){status='У этой пары уже есть ×2';note(status);updateHUD();return}
- const z=aiming,target=el[i];z.spent=true;spins--;aiming=null;
- const next={vertical:true,index:i,id:round[i],parts:[]};
+ const z=aiming,target=el[i],lane=laneFor(i);z.spent=true;spins--;aiming=null;highlightLane(null);
+ const next={vertical:true,indices:lane,parts:[]};
  brackets.push(next);
- target.classList.add('double','vertical');
+ lane.forEach(n=>el[n].classList.add('double','vertical'));
  z.parts.forEach((b,k)=>{
+  const tile=el[lane[k?lane.length-1:0]];
   const mark=document.createElement('span');mark.className='arch '+(k?'south':'north');
-  mark.setAttribute('aria-hidden','true');target.append(mark);next.parts.push(mark);
+  mark.setAttribute('aria-hidden','true');tile.append(mark);next.parts.push(mark);
   if(reduced.matches)return;
-  const a=b.getBoundingClientRect(),d=target.getBoundingClientRect();
+  const a=b.getBoundingClientRect(),d=tile.getBoundingClientRect();
   const clone=b.querySelector('svg').cloneNode(true);
   clone.setAttribute('aria-hidden','true');
   Object.assign(clone.style,{pointerEvents:'none',position:'fixed',left:a.left+a.width*.31+'px',top:a.top+a.height*.13+'px',width:a.width*.38+'px',height:a.height*.74+'px',zIndex:9,fill:'#66ffff',stroke:'#fff',filter:'drop-shadow(0 0 6px #07eeff)',scale:k?'-1 1':'1 1'});
@@ -404,11 +423,19 @@ function transfer(i){
   clone.animate([{translate:'0px 0px',rotate:'0deg'},{translate:x*.55+'px '+(y*.55-28)+'px',rotate:'60deg',offset:.55},{translate:x+'px '+y+'px',rotate:'90deg'}],{duration:410,easing:'ease-in-out',fill:'both'}).finished.then(()=>clone.remove(),()=>clone.remove());
   mark.animate([{opacity:0},{opacity:1}],{duration:120,delay:345,fill:'backwards'})
  });
- status='Вторая жизнь скобок!';sfx('stage');updateHUD();note('Двойная награда на кубике '+(positions[i]+1)+'.');
- if(!selected.length&&!target.classList.contains('hinted'))pick(i)
+ if(!selected.length&&!target.classList.contains('hinted'))pick(i);
+ status='×2 · '+(lane.length===1?'Один кубик':lane.length+' кубика в скобках');updateHUD();sfx('stage');note(status)
 }
-function payBrackets(zone){
- if(!zone)return;
+function payBrackets(zone,pair){
+ const live=zone.indices.filter(i=>!pair.includes(i)&&!el[i].disabled);
+ if(live.length){
+  if(zone.vertical){
+   zone.parts.forEach((part,k)=>el[live[k?live.length-1:0]].append(part))
+  }else if(!reduced.matches){
+   zone.parts.forEach(b=>b.animate([{scale:1},{scale:1.13,filter:'brightness(1.6)'},{scale:1}],{duration:420}))
+  }
+  return
+ }
  zone.collected=true;
  zone.parts.forEach((b,k)=>{
   if(zone.vertical){b.remove();return}
@@ -417,13 +444,30 @@ function payBrackets(zone){
  })
 }
 
+
 function deal(){
  aiming=null;spins=2;el.forEach(b=>b.querySelectorAll('.arch').forEach(t=>t.remove()));
  field.replaceChildren();brackets.length=0;positions.length=0;
  const decks=[shuffle([shuffle([1,3,5,7])[0],10]),shuffle([8,12]),shuffle([shuffle([0,2,4,6])[0],9]),shuffle([shuffle([11,14,15])[0],13])];
- const all=decks.flat(),target=shuffle(decks.map(a=>a[0]));
- const pool=shuffle([...all,...decks.map(a=>a[1])]);
- const zones=[0,1,3,4].map(row=>({at:row*5+Math.floor(random()*3),id:target.shift(),parts:[]}));
+ const bonuses=shuffle(decks.map(a=>a[0])),others=shuffle(decks.map(a=>a[1]));
+ const [a,b,c,d]=bonuses;
+ // Seven ice faces. A pair can span two zones, but never pays more than once.
+ const runs=shuffle([shuffle([a,b,c]),shuffle([a,d]),[b],[c]]);
+ const trioRow=runs.findIndex(run=>run.length===3);
+ const trioTop=trioRow<2;
+ const lane=random()<.5?0:4;
+ const zones=[0,1,3,4].map((row,j)=>{
+  const ids=runs[j],space=3-ids.length;
+  const offset=(row<2)!==trioTop?(lane===0?1+Math.floor(random()*space):Math.floor(random()*space)):Math.floor(random()*(space+1));
+  const at=row*5+offset;
+  return {at,end:at+ids.length+1,ids,indices:[],parts:[]}
+ });
+ // Keep one genuine three-card vertical opportunity in every fresh deal.
+ const runway=(trioTop?[2,3,4]:[0,1,2]).map(r=>r*5+lane);
+ const pool=shuffle([d,...others,others[3]]);
+ const extra=shuffle(others.slice(0,3));
+ brackets.push(...zones);
+
  let n=0;round=[];
  for(let p=0;p<25;p++){
   if(p===12){
@@ -431,21 +475,21 @@ function deal(){
     center.innerHTML='<span class="cookIcon">🍳</span><strong>Кухня</strong><small id="ready"></small>';
     center.addEventListener('click',()=>kitchen());field.append(center);continue
   }
-  const zone=zones.find(z=>p>=z.at&&p<=z.at+2);
-  if(zone&&p!==zone.at+1){
+  const zone=zones.find(z=>p>=z.at&&p<=z.end);
+  if(zone&&(p===zone.at||p===zone.end)){
    const b=document.createElement('button');b.type='button';
    b.className='bracket '+(p===zone.at?'before':'after');
    if(!reduced.matches)b.animate([{translate:'0 -28%',opacity:.05},{translate:'0 6%',opacity:1,offset:.77},{translate:'0 0',opacity:1}],{duration:380,delay:35*p,fill:'backwards'});
    b.setAttribute('aria-label','Скобка. Открыть кубик с двойной наградой');
    b.innerHTML='<svg viewBox="0 0 42 100" aria-hidden="true"><path d="M37 5H20Q-11 50 20 95H37Q8 50 37 5Z"/></svg>';
-   b.addEventListener('click',()=>{if(!b.disabled){if(zone.collected)aim(zone);else if(!aiming)pick(zone.index)}});
+   b.addEventListener('click',()=>{if(!b.disabled){if(zone.collected)aim(zone);else if(!aiming){const options=zone.indices.filter(m=>!el[m].disabled);if(options.length)pick(options[p===zone.at?0:options.length-1])}}});
    zone.parts.push(b);field.append(b);continue
   }
-  const b=el[n],id=zone?zone.id:pool.pop(),a=art[id];
+  const b=el[n],id=zone?zone.ids[p-zone.at-1]:runway.includes(p)?extra.pop():pool.pop(),a=art[id];
   b.getAnimations().forEach(x=>x.cancel());
   b.className='tile';b.disabled=false;b.dataset.id=id;b.dataset.cell=p+1;
   b.style.setProperty("--glint",((p%5)*.177+Math.floor(p/5)*.136-.26).toFixed(3)+"s");
-  if(zone){zone.index=n;brackets.push(zone);b.classList.add('double')}
+  if(zone){zone.indices.push(n);b.classList.add('double')}
   b.style.setProperty('--bg',a[1]);b.style.setProperty('--light',a[2]);b.style.setProperty('--edge',a[3]);
   positions.push(p);round.push(id);copyPhoto(id,b.querySelector('canvas'));describe(n);
   field.append(b);n++
@@ -505,7 +549,7 @@ function flashTwin(i){
  status='Двойная награда!';
  if(reduced.matches)return;
  const box=b.getBoundingClientRect();
- const zone=brackets.find(z=>z.index===i);
+ const zone=brackets.find(z=>z.indices.includes(i));
  zone.parts.forEach((v,j)=>{
   v.animate([{scale:1},{scale:1.13,filter:'brightness(1.7)'},{scale:1}],{duration:790,easing:'ease-in-out'});
   const im=document.createElement('canvas');copyPhoto(round[i],im);
@@ -542,7 +586,7 @@ function pick(i){
  })
 }
 function match(id){
- const pair=selected.slice(),zone=brackets.find(z=>pair.includes(z.index));
+ const pair=selected.slice(),groups=brackets.filter(z=>z.indices.some(i=>pair.includes(i))),zone=groups[0];
  const type=ingredients[id],qty=zone?2:1;
  streak++;hits++;bag.i[type]+=qty;
  const bonus=streak%2===0;
@@ -554,7 +598,7 @@ function match(id){
  updateHUD();bump($('stage'));
  note(art[id][0]+'. '+status+'. Найдено пар '+hits+' из 8.');
  schedule(510,()=>{
-  celebrate(id,{type,qty,bonus});payBrackets(zone);
+  celebrate(id,{type,qty,bonus});groups.forEach(z=>payBrackets(z,pair));
   pair.forEach((i,j)=>{el[i].classList.add('hit');burst(el[i],art[id][1]);if(j<qty)flyToken(el[i],$('stage'),type,j*100)});
   if(bonus)flyToken(el[pair[1]],$('stage'),type^1,215);
   plus(qty+' '+glyph[type]+(bonus?' +1 '+glyph[type^1]:''));sfx(zone?'stage':'pop',streak-1);
@@ -567,7 +611,7 @@ function match(id){
     if(!step())return;
     if(focused)el.find(b=>!b.disabled)?.focus({preventScroll:true});
     updateHUD();
-  schedule(1100,()=>{if(!aiming)status='';updateHUD()})
+  schedule(1100,()=>{if(!aiming)status='';updateHUD();})
   })
  })
 }
@@ -683,7 +727,7 @@ function show(which){
  if(which==='help'){
    sheet('help','Как играть','snow','<div class="examples"><canvas></canvas><canvas></canvas></div>'+
    '<p>Найдите <b>8 пар</b>'+(timed?' за 55 секунд':'')+'. Первый кубик через секунду закроется. Галочка сохранит выбор.</p>'+
-   '<p>Голубые скобки <b>( ×2 )</b> удваивают добычу с пары. Каждая вторая пара подряд даёт бонус к рецепту.</p><p><b>↻ Два поворота за раунд.</b> Нажмите на освободившиеся скобки и выберите подсвеченный кубик. Скобки охватят его сверху и снизу. До шести пар получат ×2.</p>'+
+   '<p>В скобках <b>от 1 до 3 кубиков</b>. Если хотя бы один кубик пары светится, добыча удваивается. Два светящихся кубика одной пары дают те же ×2. Каждая вторая пара подряд даёт бонус к рецепту.</p><p><b>↻ Два поворота за раунд.</b> Соберите все кубики в скобках. Нажмите ↻ и выберите кубик в рамке. Скобки захватят до трёх соседних кубиков по вертикали. Удвоить можно все 8 пар.</p>'+
    '<p>Нажмите <b>«Кухня»</b> в центре. Картофель и лук дают драник, печенье и какао дают пирожное. Остатки переходят в следующую игру.</p>'+
    '<p>Первая подсказка бесплатная, следующие стоят по дранику. Пирожное даёт ещё 8 секунд один раз за игру. На паузе можно отключить таймер.</p>');
    body.querySelectorAll('canvas').forEach(c=>copyPhoto(0,c));
