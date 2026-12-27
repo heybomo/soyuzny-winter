@@ -65,7 +65,17 @@ function cast(side,id,motion=false,loot=null){
  const frame=svgNode('svg',{x:0,y:0,width:760,height:1024,viewBox:[x,y,sw,sh].join(' '),preserveAspectRatio:'xMidYMin meet',overflow:'hidden'});
  if(mirror)frame.setAttribute('transform','translate(760 0) scale(-1 1)');
  const photo=svgNode('image',{width:sheet.naturalWidth,height:sheet.naturalHeight,href:sheet.src});
- frame.append(photo);person.append(frame);
+ const patches=svgNode('g',{class:'brand-patch'});
+ for(const [px,py,size,deg,kind] of insignia(id,true)){
+  const position=svgNode('g',{transform:'translate('+px+' '+py+') rotate('+deg+') scale('+(mirror?-size/100:size/100)+' '+size/100+')'});
+  for(const {d,fill,opacity,stroke,sw,dash} of trim(kind,px)){
+   position.append(svgNode('path',{d,fill,opacity,stroke,'stroke-width':sw,'stroke-linejoin':'round','stroke-dasharray':dash||'none'}))
+  }
+  position.append(svgNode('path',{d:crest,transform:'scale(.32253) translate(-155.024 -155.024)',fill:fabric[kind][0]}));
+  patches.append(position)
+ }
+ frame.append(photo,patches);person.append(frame);
+
  actor.replaceChildren(person);
  addGift(actor,id,side,loot);
  const group=svgNode('g',{class:'ensemble'});
@@ -121,6 +131,7 @@ function speak(id){
 }
 addEventListener('resize',()=>{quote.hidden=true});
 function newHosts(){
+ tellTale.hide();
  document.querySelectorAll(".flight").forEach(i=>i.remove());
  clearTimeout(cheerTimer);quote.hidden=true;
  delete scene.dataset.pair;cast(0,1);cast(1,0)
@@ -173,7 +184,8 @@ function prepGifts(){
  <path d="M17 290Q272 306 541 290L537 335Q293 354 23 335Z" fill="url(#berry)" stroke="#70162b" stroke-width="4"/>
  <path d="M22 292Q272 309 538 292L537 305Q268 320 22 305ZM24 328Q276 348 536 328L536 338Q270 355 24 338Z" fill="url(#ribbon)"/>
  <path d="M246 302H314V464H246Z" fill="url(#glint)"/>
- <g color="#ffeca1"><g transform="translate(150 384) scale(3.2)">${snowMark}</g><g transform="translate(410 384) scale(3.2)">${snowMark}</g></g>
+ <g fill="#ffeca1"><path d="M155.024 0C239.491 0 308.176 67.5526 310.009 151.579H189.304C187.575 134.171 172.888 120.574 155.024 120.574C135.998 120.574 120.574 135.998 120.574 155.024C120.574 174.051 135.998 189.475 155.024 189.475C172.888 189.475 187.575 175.878 189.304 158.47H310.009C308.177 242.496 239.491 310.049 155.024 310.049C69.4068 310.049 0 240.642 0 155.024C9.07125e-05 69.4068 69.4068 9.07361e-05 155.024 0Z" transform="translate(121 355) scale(.187)"/>
+ <path d="M155.024 0C239.491 0 308.176 67.5526 310.009 151.579H189.304C187.575 134.171 172.888 120.574 155.024 120.574C135.998 120.574 120.574 135.998 120.574 155.024C120.574 174.051 135.998 189.475 155.024 189.475C172.888 189.475 187.575 175.878 189.304 158.47H310.009C308.177 242.496 239.491 310.049 155.024 310.049C69.4068 310.049 0 240.642 0 155.024C9.07125e-05 69.4068 69.4068 9.07361e-05 155.024 0Z" transform="translate(381 355) scale(.187)"/></g>
  <path d="M280 347C133 334 186 241 276 326C364 239 437 333 280 347Z" fill="url(#glint)" stroke="#8f381a" stroke-width="4"/>
  <path d="M197 309Q222 291 263 330Q209 333 197 309M360 307Q323 304 294 331Q350 334 360 307" fill="#a54312"/>
  <path d="M265 332L230 416 261 403 275 425 280 343 305 421 318 404 348 414 293 329Z" fill="url(#glint)" stroke="#a75412" stroke-width="2"/>
@@ -190,10 +202,16 @@ function addGift(actor,id,side,loot){
  const isOriginal=id<8,ox=isOriginal?(id%2?421:354):id===11?342:380;
  const left=id<8?id%2===1:!(id%2);
  const cx=(left!==!side)?760-ox:ox;
- const oy=id===10?535:id===8?487:id===9?474:id===13?472:443;
- const scale=id===10?.9:isOriginal?.94:.985;
+ const oy=id===10?629:id===11?620:[14,15].includes(id)?580:id===12?563:id===8?487:id===9?474:id===13?472:443;
+ const scale=id===10?.80:id===11?.82:[14,15].includes(id)?.89:id===12?.90:isOriginal?.94:.985;
  const root=svgNode('g',{class:'gift',transform:'translate('+(cx-280*scale)+' '+oy+') scale('+scale+')'});
  const use=name=>svgNode('use',{href:'#'+name});
+ if([10,11,14,15].includes(id)){
+  const lid=svgNode('g',{class:'box-lining'});
+  lid.append(svgNode('path',{d:'M23 277L7 9Q5 -15 30 -15Q280 -37 530 -15Q555 -15 553 9L537 277Z',fill:'#bb1739',stroke:'#661833','stroke-width':5}));
+  lid.append(svgNode('path',{d:'M36 271L21 12Q20 -1 35 -1Q280 -21 525 -1Q540 -1 539 12L524 271Z',fill:'#730e2b',stroke:'#ffce67','stroke-width':5}));
+  root.append(lid)
+ }
  root.append(use('boxbase'));
  if(!loot){
   places.forEach(([x,y,d,rotation],j)=>{
@@ -233,17 +251,89 @@ function addGift(actor,id,side,loot){
 }
 
 const sprites=[];
+// Costumes are anchored in the original portrait sheets. The mark is the path
+// from ЗНАК.svg. Reflect the placement, not the lettering, for facing players.
+const crest='M155.024 0C239.491 0 308.176 67.5526 310.009 151.579H189.304C187.575 134.171 172.888 120.574 155.024 120.574C135.998 120.574 120.574 135.998 120.574 155.024C120.574 174.051 135.998 189.475 155.024 189.475C172.888 189.475 187.575 175.878 189.304 158.47H310.009C308.177 242.496 239.491 310.049 155.024 310.049C69.4068 310.049 0 240.642 0 155.024C9.07125e-05 69.4068 69.4068 9.07361e-05 155.024 0Z';
+const winterGear=[
+ [[214.5,180,40,-37,'knit'],[302,123,39,-20,'knit']],
+ [[1214,124,54,10,'fir']],
+ [[314,584,34,14,'crimson']],
+ [[1092,652,38,-30,'honey']],
+ [[325,509,40,25,'azure']],
+ [[1211,134,54,15,'fur']],
+ [[358,521,39,-30,'honey']],
+ [[1094,521,39,-30,'honey']],
+ [[1184,181,52,15,'fur']],
+ [[253,394,45,24,'crimson']]
+];
+const clothes=[
+ [748,998,25,-12,'jacket'],[1526,683,19,-31,'buckle'],
+ [350,999,25,-12,'jacket'],[1524,981,19,-17,'buckle'],
+ [350,666,25,-12,'jacket'],[1002,670,20,-2,'buckle'],
+ [745,666,25,-12,'jacket'],[1011,977,19,-4,'buckle']
+];
+function insignia(id,sideView){
+ if(id<8)return sideView?winterGear[id%2+8]:[clothes[id]];
+ if(id===9&&!sideView)return [[1244,124,54,10,'fir']];
+ return winterGear[id-8]
+}
+const fabric={
+ jacket:['#ffcefc','#5f1576','#290733','#bb62c8'],
+ buckle:['#effaff','#236198','#0d2546','#699acc'],
+ crimson:['#ffdf93','#9f1422','#601520','#fa8b65'],
+ azure:['#e8f7ff','#163582','#081a4a','#759dee'],
+ honey:['#833612','#ffaf16','#a7490d','#fcec98'],
+ fir:['#ffce66','#194a2e','#103622','#ffce66'],
+ knit:['#ffebd4','#075565','#063943','#ffebd4'],
+ fur:['#b51c2d','#ffe4c8','#8e1025','#c22f38']
+};
+function trim(kind,x){
+ const [ink,base,shade,rim]=fabric[kind],paths=[];
+ const add=(d,fill,opacity=1,stroke='none',sw=0,dash='')=>paths.push({d,fill,opacity,stroke,sw,dash});
+ if(kind==='knit'||kind==='fir'){
+  const [a,b]=kind==='fir'?[82,66]:x>240?[86,66]:[79,65];
+  add('M-'+a+' 0a'+a+' '+b+' 0 1 0 '+a*2+' 0a'+a+' '+b+' 0 1 0 -'+a*2+' 0',base);
+ }
+ if(kind==='jacket'){
+  const shape='M-81 -59Q-76 -67 0 -81Q79 -67 81 -59L75 18Q71 62 0 91Q-71 62 -75 18Z';
+  add(shape,base,1,shade,8);add(shape,'none',1,rim,4,'10 5');
+ }else if(kind==='buckle'){
+  add('M-54 -76H54Q79 -76 79 -53V55Q79 80 54 80H-54Q-79 80 -79 55V-53Q-79 -76 -54 -76',base,1,shade,8);
+  add('M-61 -46V-54Q-61 -61 -52 -61H52Q61 -61 61 -55V-46M-60 61H60','none',.94,rim,6)
+ }else if(kind==='crimson'||kind==='azure'||kind==='honey'){
+  add('M-87 -68Q-109 -3 -88 67Q0 77 88 67Q109 -3 87 -68Q0 -77 -87 -68',base,.94,shade,4);
+  add('M-72 -60Q-90 0 -72 60M72 -60Q90 0 72 60','none',1,rim,5,'9 6')
+ }else if(kind==='fur'||kind==='fir'){
+  add('M-110 0l17 -17 17 17 -17 17ZM76 0l17 -17 17 17 -17 17Z',rim);
+ }
+ return paths
+}
+function stitchPortrait(ctx,id){
+ for(const [x,y,size,deg,kind] of insignia(id,false)){
+  ctx.save();ctx.translate(x,y);ctx.rotate(deg*Math.PI/180);ctx.scale(size/100,size/100);
+  for(const {d,fill,opacity,stroke,sw,dash} of trim(kind,x)){
+   const path=new Path2D(d);ctx.globalAlpha=opacity;ctx.lineJoin='round';
+   if(fill!=='none'){ctx.fillStyle=fill;ctx.fill(path)}
+   if(sw){ctx.setLineDash(dash?dash.split(' ').map(Number):[]);ctx.strokeStyle=stroke;ctx.lineWidth=sw;ctx.stroke(path)}
+  }
+  ctx.globalAlpha=1;
+  ctx.scale(100/310.049,100/310.049);ctx.translate(-155.024,-155.024);
+  ctx.fillStyle=fabric[kind][0];ctx.fill(new Path2D(crest));ctx.restore()
+ }
+}
+
 function makePortrait(i){
  const a=art[i],c=document.createElement('canvas'),ctx=c.getContext('2d');
  c.width=420;c.height=400;
  if(i>=8){
   const [x,y,w,h]=a[6];
   ctx.imageSmoothingQuality='high';
-  ctx.drawImage(atlas[a[4]],x,y,w,h,0,0,c.width,c.height);return c
+  ctx.drawImage(atlas[a[4]],x,y,w,h,0,0,c.width,c.height);
+  ctx.scale(c.width/w,c.height/h);ctx.translate(-x,-y);stitchPortrait(ctx,i);return c
  }
  const k=400/a[6];ctx.setTransform(k,0,0,k,210-k*a[4],400-k*a[5]);
  const path=new Path2D(a[7]);ctx.save();ctx.clip(path);ctx.drawImage(asset,0,0);ctx.restore();
- ctx.strokeStyle='#211520';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke(path);
+ ctx.strokeStyle='#211520';ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke(path);stitchPortrait(ctx,i);
  return c
 }
 function copyPhoto(n,c){
@@ -251,12 +341,12 @@ function copyPhoto(n,c){
 }
 function get(key,initial){try{return localStorage.getItem('soyuzny.ny.v1.'+key)??initial}catch{return initial}}
 function save(key,v){try{localStorage.setItem('soyuzny.ny.v1.'+key,String(v))}catch{}}
-let sound=get('sound','off')==='on';
+let sound=get('sound','on')==='on';
 
 const boards=[[2,2],[2,3],[3,4],[4,4],[4,5],[5,6],[6,6]];
 const heroes=[
- ['Медведь','c',3],['Зубр','d',4],['Аист','d',2],['Лиса','c',4],
- ['Заяц','d',3],['Манул','c',2],['Снежный барс','d',5],['Амурский тигр','c',5]
+ ['Медведь','c',3],['Зубр','d',4],['Аист','d',2],['Лиса','d',5],
+ ['Заяц','d',3],['Манул','c',2],['Снежный барс','c',4],['Амурский тигр','c',5]
 ];
 const species=[0,1,0,1,0,1,0,1,2,3,4,5,6,7,5,5,0,1];
 // Every player sees the same reward mix at a given level.
@@ -289,7 +379,7 @@ function reward(id,streak){
 
 
 function note(msg){$('ann').textContent=msg}
-function sfx(name,k){if(sound){audio.set(true);audio.play(name,k)}}
+function sfx(name,k){if(sound&&!document.hidden&&!videoOpen){audio.set(true);audio.play(name,k)}}
 function changeSound(){
  $('sound').querySelector('use').setAttribute('href',sound?'#i-sound':'#i-muted');
  $('sound').title=sound?'Выключить звук':'Включить звук';
@@ -337,7 +427,7 @@ let wallet={d:0,c:0,moves:0},lost=new Set(),tiles=[],hinted=[],hintTimer=0,first
 let message='',previous={d:0,c:0},sortBy='d',requestSeq=0;
 const opposite=k=>k==='d'?'c':'d';
 function nice(n,one,two,many){return n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?two:many}
-function amount(k,n){return n+' '+(k==='d'?nice(n,'драник','драника','драников'):nice(n,'пирожное','пирожных','пирожных'))}
+function amount(k,n){return n+' '+(k==='d'?nice(n,'драник','драника','драников'):nice(n,'пряник','пряника','пряников'))}
 function saveRun(){memoWrite('sessionStorage',resumeKey,run)}
 function start(){
  run={runId:crypto.randomUUID(),levels:[[]],hints:[]};
@@ -417,20 +507,21 @@ function clearHints(){
  for(const i of hinted){tiles[i]?.classList.remove('hinted','open')}
  hinted=[]
 }
-function canPlay(){return run&&!locked&&!screen&&!videoOpen&&lost.size<round.length}
+function canPlay(){return mode==='solo'&&run&&!locked&&!screen&&!videoOpen&&lost.size<round.length}
 function hint(){
  if(!canPlay()||run.hints.includes(level))return;
  clearTimeout(firstTimer);clearHints();
  const a=selected??round.findIndex((v,i)=>!lost.has(i)),b=round.findIndex((v,i)=>v===round[a]&&a!==i);
  hinted=[a,b];hinted.forEach(i=>tiles[i].classList.add('hinted','open'));
- run.hints.push(level);saveRun();message='Запомните эту пару';refresh();sfx('tap',1);
+ run.hints.push(level);saveRun();message='Запомните эту пару';refresh();sfx('hint');
  note('Подсказка. Карточки '+(a+1)+' и '+(b+1)+'.');
  hintTimer=setTimeout(()=>{clearHints();message=selected!==null?'Откройте вторую карточку':'Найдите пару по памяти';refresh()},1600)
 }
 function pick(i){
  if(!canPlay()||lost.has(i))return;
+ $('rewardToast').hidden=true;
  window.Delivery?.close();clearTimeout(firstTimer);clearHints();
- const b=tiles[i];b.classList.add('open');sfx('tap',selected===null?0:1);
+ const b=tiles[i];b.classList.add('open');sfx('turn',i+(selected===null?0:1));
  if(selected===null||selected===i){
   selected=i;message='Найдите вторую такую же картинку';refresh();note(art[round[i]][0]+'. '+message);
   firstTimer=setTimeout(()=>{b.classList.remove('open');message='Галочка отмечает ваш выбор';refresh()},1100);
@@ -451,13 +542,14 @@ function pick(i){
  refresh();note(message);bump(icon.querySelector('strong'));
  setTimeout(()=>{
   celebrate(id,{type:kind==='d'?0:1,qty});
+  tellTale(kind,hits+decks.slice(0,level).reduce((n,d)=>n+d.length,0),id);
   for(const [n,t] of pair.entries()){t.classList.add('hit');burst(t,art[id][1]);flyToken(t,icon,kind,n*90)}
-  sfx(streak>1?'stage':'pop',Math.min(5,streak-1));plus(qty);
+  sfx(kind==='d'?'dranik':'pryanik',streak);announcePrize(kind,qty,bonus?'В том числе +'+bonus+' за серию':heroes[species[id]][0]+' · пара собрана');
   setTimeout(()=>{
    const focus=pair.includes(document.activeElement);
    pair.forEach(t=>{t.className='tile gone';t.disabled=true});
    locked=false;refresh();
-   if(lost.size===round.length)finishLevel();
+   if(lost.size===round.length){locked=true;setTimeout(()=>{locked=false;finishLevel()},reduced.matches?540:920)}
    else if(focus&&pair.some(t=>t.dataset.keyboard==='true'))tiles.find(t=>!t.disabled)?.focus({preventScroll:true})
   },reduced.matches?65:300)
  },reduced.matches?60:430)
@@ -479,11 +571,11 @@ function showSheet(){
 }
 function hide(){
  if(videoOpen||!screen||screen==='between'||screen==='final')return;
- if(screen==='leaders'&&lost.size===round.length){requestSeq++;finishLevel(true);return}
+ if(mode==='solo'&&screen==='leaders'&&lost.size===round.length){requestSeq++;finishLevel(true);return}
  closeSheet()
 }
 function scores(d,c){
- return '<div class="payout"><div>'+food('d')+'<span>Драники<b>'+d+'</b></span></div><div>'+food('c')+'<span>Пирожные<b>'+c+'</b></span></div></div>'
+ return '<div class="payout"><div>'+food('d')+'<span>Драники<b>'+d+'</b></span></div><div>'+food('c')+'<span>Пряники<b>'+c+'</b></span></div></div>'
 }
 function finishLevel(silent=false){
  if(!silent)sfx(level===lastPage?'win':'stage');
@@ -506,6 +598,7 @@ function finishLevel(silent=false){
   action(online?'Опубликовать результат':'Записать результат',submitScore,'primary').id='saveScore'
  }
  action('Рейтинг',()=>leaders('d'),saved?'primary':'secondary');
+ if(online)action('В лобби',()=>lobby(),'linkbutton');
  action('Начать заново',start,'linkbutton','redo').id='newRun';showSheet()
 }
 function rules(){
@@ -522,6 +615,7 @@ function pause(){
  if(!canPlay())return;
  modal('pause','Пауза','pause','<p>Уровень '+(level+1)+' из 7 · пар '+hits+' из '+(round.length/2)+'</p>'+scores(wallet.d,wallet.c)+'<p>Прогресс сохранён в этой вкладке.</p>');
  action('Продолжить',hide,'primary');
+ if(online)action('В лобби',()=>lobby());
  action('Начать заново',()=>{
    modal('restart','Начать заново?','redo','<p>Уровни и угощения текущей игры обнулятся. Рекорды сохранятся.</p>');
    action('Вернуться к игре',hide,'primary');action('Сбросить партию',start);showSheet()
@@ -576,15 +670,15 @@ async function submitScore(){
  run.published=true;saveRun();leaders('d')
 }
 function leaders(k){
- if(!run||locked||videoOpen)return;
+ if(!run||locked||videoOpen||mode==='lobby'&&fetching)return;
  sortBy=k;
  modal('leaders','Рейтинг игроков','cup',
   '<p id="ratingScope" role="status"></p><div class="leaderlist"><table><thead><tr><th>№</th><th>Игрок</th>'+
-  ['d','c'].map(key=>'<th scope="col"><button data-sort="'+key+'">'+food(key)+'<span>'+(key==='d'?'Драники':'Пирожные')+'</span></button></th>').join('')+
+  ['d','c'].map(key=>'<th scope="col"><button data-sort="'+key+'">'+food(key)+'<span>'+(key==='d'?'Драники':'Пряники')+'</span></button></th>').join('')+
   '</tr></thead><tbody id="results"></tbody></table></div><p class="rankHelp">Нажмите на валюту для сортировки по убыванию. Для каждого ника учитывается лучшая партия по выбранной валюте.</p>');
  body.querySelectorAll('[data-sort]').forEach(button=>button.onclick=()=>loadLeaders(button.dataset.sort));
- if(lost.size===round.length&&run.published)action('Новая игра',start,'primary').id='newRun';
- action(lost.size===round.length?'К итогам':'Вернуться к игре',hide,run.published?'secondary':'primary');showSheet();loadLeaders(k)
+ if(mode==='solo'&&lost.size===round.length&&run.published)action('Новая игра',start,'primary').id='newRun';
+ action(mode==='lobby'?'В лобби':lost.size===round.length?'К итогам':'Вернуться к игре',hide,run.published?'secondary':'primary');showSheet();loadLeaders(k)
 }
 async function loadLeaders(key){
  sortBy=key;
@@ -618,19 +712,19 @@ async function loadLeaders(key){
  })
 }
 $('leaderboard').onclick=()=>leaders('d');
-$('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();if(sound)sfx('tap',2);else audio.mute()};
+$('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();updateMix();if(sound)sfx('tap',2)};
 $('clips').onclick=()=>{
- if(!canPlay()||!window.WinterVideos)return;
- videoOpen=true;window.Delivery?.close();
- const back=()=>{videoOpen=false};
+ if((!canPlay()&&(mode!=='lobby'||fetching))||!window.WinterVideos)return;
+ videoOpen=true;updateMix();window.Delivery?.close();
+ const back=()=>{videoOpen=false;updateMix()};
  try{window.WinterVideos.open({close:back,saved:()=>sfx('stage')})}catch{back()}
 };
 $('hint').onclick=hint;$('pause').onclick=pause;$('help').onclick=rules;$('close').onclick=hide;
 dialog.addEventListener('cancel',e=>{e.preventDefault();hide()});
 dialog.onclick=e=>{if(e.target===dialog)hide()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.mute()});
+
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.repeat||videoOpen||screen||!run||locked)return;
+ if(mode!=='solo'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.repeat||videoOpen||screen||!run||locked)return;
  if(e.key==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}
  if(!field.contains(document.activeElement)||!e.key.startsWith('Arrow'))return;
  const [cols]=boards[level],delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
@@ -644,7 +738,652 @@ document.addEventListener('keydown',e=>{
 });
 
 
+// Lobby and head-to-head play. Hidden portraits are never sent to either client.
+const duelURL=new URL('/duel',api).href;
+const arena=document.querySelector('.arena'),foyer=$('foyer'),duelGrid=$('duelGrid'),arena2=$('duelArena');
+const codeInLink=()=>new URLSearchParams(location.hash.slice(1)).get('invite')||'';
+let mode='solo',snapshot=null,idlePoll,tickTimer,unlockTimer,queueStart,fetching=false,thinking=false;
+let sequence=0,activeEvent=0,until=0,inviteCode='',lastReward=0,noticeTimer;
+const sessionKey='soyuzny.duel.id.v1',activeKey='soyuzny.duel.current.v1';
+let playerKey=memoRead('sessionStorage',sessionKey,null);
+if(!playerKey||typeof playerKey!=='string')playerKey=crypto.randomUUID();
+memoWrite('sessionStorage',sessionKey,playerKey);
+function announcePrize(k,qty,extra=''){
+ const badge=$('rewardToast');clearTimeout(noticeTimer);
+ badge.className=k==='d'?'amberToast':'berryToast';
+ badge.innerHTML=food(k)+'<div><strong>+'+amount(k,qty)+'</strong><small></small></div>';
+ badge.querySelector('small').textContent=extra;
+ badge.hidden=false;badge.getAnimations().forEach(x=>x.cancel());
+ if(!reduced.matches)badge.animate([
+  {opacity:0,translate:'0 22px',scale:.64},{opacity:1,translate:'0 0',scale:1.10,offset:.12},
+  {opacity:1,translate:'0 0',scale:1,offset:.21},{opacity:1,translate:'0 -6px',scale:1,offset:.8},
+  {opacity:0,translate:'0 -27px',scale:.94}
+ ],{duration:1420,easing:'ease-out',fill:'both'});
+ noticeTimer=setTimeout(()=>{badge.hidden=true},1430)
+}
+function sceneMode(next){
+ togglePrefs(false);tellTale.hide();
+ mode=next;document.body.dataset.mode=next;
+ arena.hidden=mode!=='solo';foyer.hidden=!['lobby','wait'].includes(mode);
+ arena2.hidden=mode!=='duel';$('matchIntro').hidden=mode==='wait';
+ $('matchWaiting').hidden=mode!=='wait';
+ $('playSolo').hidden=mode==='wait'||!!inviteCode;
+ $('pause').hidden=mode!=='solo';
+ $('clips').hidden=$('leaderboard').hidden=mode==='wait'||mode==='duel';
+ $('help').hidden=mode==='wait';
+ window.Delivery?.close()
+}
+function solo(){
+ clearNet();closeSheet();sceneMode('solo');memoWrite('sessionStorage','soloOpen',true);
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ enter()
+}
+function clearNet(){
+ sequence++;clearTimeout(idlePoll);clearInterval(tickTimer);clearTimeout(unlockTimer);
+ thinking=fetching=false;activeEvent=0;snapshot=null;
+ $('rewardToast').hidden=true;$('duelGrid').replaceChildren();$('duelGrid').classList.remove('myTurn');
+ $('duelGrid').parentElement.hidden=false;
+ const end=arena2.querySelector('.duelEnd');end.hidden=true;end.replaceChildren()
+}
+function lobby(msg='',code=''){
+ if(!online)return;
+ clearNet();clearTimeout(firstTimer);clearHints();closeSheet();wipeFx();newHosts();memoWrite('sessionStorage','soloOpen',false);
+ cast(0,1,false,{type:0,qty:4});cast(1,0,false,{type:1,qty:3});
+ if(!code&&location.hash&&location.hash!=='#leaders')history.replaceState(null,'',location.pathname+location.search);
+ inviteCode=code;sceneMode('lobby');
+ $('matchTitle').textContent=code?'Вас зовут на дуэль!':'Дуэль 1 на 1';
+ $('matchRules').textContent='Найдите больше пар на поле 4 × 4';
+ $('matchMenu').hidden=!!code;$('invited').hidden=!code;
+ $('playSolo').querySelector('span').textContent=wallet.moves?'Продолжить игру':'Играть одному';
+ $('playSolo').querySelector('small').textContent=wallet.moves?'Уровень '+(level+1):'7 уровней';
+ if(!$('duelName').value)$('duelName').value=get('nickname','')||get('duelName','')||'Гость '+Math.floor(1000+Math.random()*9000);
+ $('matchNotice').textContent=msg;buttonsEnabled(true)
+}
+function buttonsEnabled(on){for(const id of ['joinQueue','makeInvite','acceptInvite','playSolo','rejectInvite','duelName'])$(id).disabled=!on}
+function waitRoom(state){
+ if(screen)closeSheet();
+ if(mode!=='wait'){
+  sceneMode('wait');copyPhoto(17,$('hostFace'));queueStart=Date.now();
+  $('copyInvite').textContent='Скопировать ссылку'
+ }
+ const privateGame=!!state.invite;
+ $('waitHeading').textContent=privateGame?'Ждём друга':'Ищем соперника';
+ $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
+ $('sendInvite').hidden=!privateGame;
+ $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=snow15#invite='+state.invite
+}
+async function rpc(op,params={}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
+ try{
+  const result=await fetch(duelURL,{method:'POST',signal:controller.signal,cache:'no-store',credentials:'omit',
+   referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:playerKey,...params})});
+  const data=await result.json();
+  if(!result.ok)throw Object.assign(Error(data.error||'Ошибка сервера'),{status:result.status});
+  if(!['idle','waiting','playing','finished'].includes(data.state))throw Error('Bad state');
+  return data
+ }finally{clearTimeout(timeout)}
+}
+function later(ms){
+ clearTimeout(idlePoll);
+ idlePoll=setTimeout(()=>moveNet('poll'),ms??(mode==='wait'?1500:snapshot?.turn===snapshot?.me?2300:650))
+}
+async function moveNet(op,params={}){
+ const admission=['queue','join','create'].includes(op);
+ if(op==='poll'&&fetching)return;
+ if(admission){
+  const name=$('duelName').value.normalize('NFC').trim().replace(/ +/g,' ');
+  if(!/^[\p{L}\p{M}\p{N} ._-]{1,22}$/u.test(name)||!/[\p{L}\p{N}]/u.test(name)){
+   $('matchNotice').textContent='Введите ник от 1 до 22 знаков.';$('duelName').focus();return
+  }
+  save('duelName',name);params.name=name;
+  if(op==='join')params.invite=inviteCode;
+  $('matchNotice').textContent='Соединяемся…';buttonsEnabled(false)
+ }
+ const seq=++sequence;clearTimeout(idlePoll);fetching=true;
+ if(op==='take')thinking=true;
+ try{
+  const s=await rpc(op,params);
+  if(seq!==sequence)return;
+  fetching=thinking=false;
+  if(op==='leave'&&s.state!=='finished'||s.state==='idle'){
+   memoWrite('sessionStorage',activeKey,false);lobby(op==='leave'?'':'Ожидание завершено. Можно начать снова.');return
+  }
+  if(admission&&location.hash)history.replaceState(null,'',location.pathname+location.search);
+  memoWrite('sessionStorage',activeKey,s.state!=='finished');
+  if(s.state==='waiting'){snapshot=s;waitRoom(s);later();return}
+  if(mode!=='duel')beginMatch(s);
+  applyMatch(s);
+  if(s.state!=='finished')later()
+ }catch(err){
+  if(seq!==sequence)return;
+  fetching=thinking=false;
+  if(admission&&err.status&&err.status<500){
+    $('matchNotice').textContent=err.message;buttonsEnabled(true);return
+  }
+  if(mode==='lobby'&&!admission){
+   memoWrite('sessionStorage',activeKey,false);lobby('Не удалось восстановить матч. Проверьте соединение.');return
+  }
+  if(admission){buttonsEnabled(true);$('matchNotice').textContent='Нет связи с сервером. Попробуйте ещё раз.';return}
+  $(mode==='wait'?'waitText':'duelLine').textContent='Восстанавливаем связь…';later(1700)
+ }
+}
+function beginMatch(s){
+ closeSheet();sceneMode('duel');newHosts();wipeFx();sfx('stage');
+ $('duelLine').textContent='Соберите больше пар';
+ $('playerList').innerHTML=[s.me,1-s.me].map(n=>'<div class="duelist" id="seat'+n+'"><div class="seatName"><strong></strong><b></b></div><div class="duelPurse">'+['d','c'].map(k=>'<span class="pocket pocket-'+k+'">'+food(k)+'<b>0</b></span>').join('')+'</div></div>').join('');
+ for(let i=0;i<2;i++){
+  const name=$('seat'+i).querySelector('strong');name.textContent=i===s.me?'Вы · '+s.names[i]:s.names[i];name.title=s.names[i]
+ }
+ duelGrid.replaceChildren();
+ for(let i=0;i<16;i++){
+  const tile=document.createElement('button');tile.className='tile';tile.type='button';
+  tile.style.setProperty('--glint',i*.102+'s');
+  tile.innerHTML='<span class="turn" aria-hidden="true"><span class="back"><span class="ice-glints"></span></span><span class="portrait"><canvas></canvas></span></span>';
+  tile.onclick=()=>{
+   if(!snapshot||snapshot.state!=='playing'||snapshot.turn!==snapshot.me||thinking||activeEvent||snapshot.cards[i]!==null)return;
+   $('rewardToast').hidden=true;sfx('turn',i);tile.classList.add('sending');moveNet('take',{cell:i,rev:snapshot.rev})
+  };
+  duelGrid.append(tile)
+ }
+ clearInterval(tickTimer);tickTimer=setInterval(showClock,200)
+}
+function showClock(){
+ if(mode!=='duel'||snapshot?.state!=='playing')return;
+ const left=Math.max(0,Math.ceil((until-Date.now())/1000));
+ $('seconds').textContent=left+' с';$('seconds').classList.toggle('urgent',left<=6);
+ if(!left&&!fetching)moveNet('poll')
+}
+function renderBoard(s,event=null){
+ const mine=s.turn===s.me&&s.state==='playing'&&!event;
+ duelGrid.classList.toggle('myTurn',mine);
+ for(const [i,tile] of [...duelGrid.children].entries()){
+  const inPair=event?.cells.indexOf(i)??-1,id=inPair>=0?event.ids[inPair]:s.cards[i],open=id!==null&&id>=0;
+  tile.className='tile'+(id===-1?' gone':open?' open':'');
+  if(open){
+   ['--bg','--light','--edge'].forEach((key,n)=>tile.style.setProperty(key,art[id][n+1]));
+   if(tile.dataset.portrait!==String(id)){copyPhoto(id,tile.querySelector('canvas'));tile.dataset.portrait=id}
+  }
+  tile.disabled=!mine||id!==null;
+  tile.setAttribute('aria-label',(i+1)+'. '+(id===-1?'Пара собрана':open?art[id][0]:'Закрытый кубик'))
+ }
+}
+function updateSeats(s){
+ for(let i=0;i<2;i++){
+  const seat=$('seat'+i);
+  seat.classList.toggle('current',s.turn===i&&s.state==='playing');
+  seat.querySelector('.seatName b').textContent=s.pairs[i]+' '+nice(s.pairs[i],'пара','пары','пар');
+  for(const k of ['d','c']){
+   const target=seat.querySelector('.pocket-'+k+' b');
+   if(Number(target.textContent)!==s.scores[i][k])bump(target);
+   target.textContent=s.scores[i][k]
+  }
+ }
+}
+function applyMatch(s){
+ const old=snapshot;snapshot=s;
+ until=Date.now()+s.remaining*1000+s.lockMs;showClock();
+ if(s.state==='finished'&&screen)closeSheet();
+ if(activeEvent)return;
+ if(old?.state==='playing'&&old.rev===s.rev&&!duelGrid.querySelector('.sending')){
+  if($('duelLine').textContent.startsWith('Восстан'))$('duelLine').textContent='Матч продолжается';return
+ }
+ const e=s.event;
+ if(e&&e.rev!==lastReward&&(s.lockMs>0||old?.state==='playing'&&s.reason!=='left'&&s.reason!=='timeout')){
+  lastReward=e.rev;activeEvent=e.rev;renderBoard(s,e);
+  const win=e.by===s.me;
+  $('whoPlays').textContent=e.match?(win?'Ваша пара!':'Пара соперника'):'Разные картинки';
+  $('duelLine').textContent=e.match?'Ещё один ход':'Ход переходит';
+  const ms=Math.max(740,s.lockMs);
+  const pair=e.cells.map(i=>duelGrid.children[i]);
+  if(e.match){
+   const kind=e.gain.d?'d':'c',qty=e.gain[kind],id=e.ids[0];
+   setTimeout(()=>{
+    if(activeEvent!==e.rev)return;
+    const target=$('seat'+e.by).querySelector('.pocket-'+kind);
+    celebrate(id,{type:kind==='d'?0:1,qty});
+    if(win)tellTale(kind,s.pairs[s.me],id);else tellTale.hide();
+    announcePrize(kind,qty,win?'Ваша награда':'Награда соперника');
+    for(const t of pair){t.classList.add('hit');burst(t,art[id][1]);flyToken(t,target,kind)}
+    updateSeats(s);sfx(kind==='d'?'dranik':'pryanik',1)
+   },Math.min(460,ms-285))
+  }else sfx('miss');
+  unlockTimer=setTimeout(()=>{activeEvent=0;settle(snapshot)},ms+60);return
+ }
+ settle(s)
+}
+function settle(s){
+ renderBoard(s);updateSeats(s);
+ if(s.state==='finished'){endMatch(s);return}
+ const mine=s.turn===s.me;
+ $('whoPlays').textContent=mine?'Ваш ход':'Ход соперника';
+ $('duelLine').textContent=mine?(s.cards.some(n=>n!==null&&n>=0)?'Откройте вторую карточку':'Откройте две карточки'):'Запоминайте карточки соперника'
+}
+function endMatch(s){
+ $('seconds').classList.remove('urgent');
+ clearInterval(tickTimer);clearTimeout(idlePoll);closeSheet();
+ memoWrite('sessionStorage',activeKey,false);lastReward=0;
+ const me=s.me,other=1-me,won=s.winner===me;
+ const panel=arena2.querySelector('.duelEnd');duelGrid.parentElement.hidden=true;
+ $('whoPlays').textContent='Дуэль завершена';$('seconds').textContent=s.pairs[me]+' : '+s.pairs[other];
+ panel.hidden=false;panel.innerHTML='<svg><use href="#i-'+(won?'cup':'star')+'"/></svg><h2></h2><p></p>'+scores(s.scores[me].d,s.scores[me].c)+'<button class="primary" id="requeue">ВСТАТЬ В ОЧЕРЕДЬ</button><button class="secondary" id="backHome">В лобби</button>';
+ panel.querySelector('h2').textContent=s.winner===-1?'Ничья!':won?'Вы победили!':'Победил соперник';
+ panel.querySelector('p').textContent=(s.reason==='timeout'?(won?'Время соперника вышло. ':'Ваше время вышло. '):s.reason==='left'?(won?'Соперник вышел. ':'Вы вышли. '):s.pairs[me]===s.pairs[other]?'При равенстве пар решает сумма угощений. ':'')+'Ваши награды';
+ $('backHome').onclick=()=>lobby();$('requeue').onclick=()=>{lobby();moveNet('queue')};
+ sfx(won?'win':'stage')
+}
+function resign(){
+ if(snapshot?.state!=='playing')return;
+ modal('leave','Выйти из дуэли?','pause','<p>Победа достанется сопернику. Время хода идёт.</p>');
+ action('Продолжить',hide,'primary');
+ action('Выйти из матча',()=>{closeSheet();moveNet('leave')}).id='confirmResign';showSheet()
+}
+function duelRules(){
+ modal('duelRules','Дуэль 1 на 1','cup','<p>Нажмите «Встать в очередь» или пригласите друга по ссылке. Вы играете на одном поле, оба видите открытые карточки.</p><p>На две карточки даётся 30 секунд. Нашли пару — получаете угощения и ходите снова. При промахе ход переходит сопернику.</p><p>Побеждает тот, у кого больше пар. При счёте 4:4 решает сумма драников и пряников. Если она тоже одинакова, объявляется ничья.</p><p>В общий рейтинг попадают результаты одиночной игры за семь уровней.</p>');
+ action('Понятно',hide,'primary');showSheet()
+}
+function setupModes(){
+ document.body.dataset.mode='solo';
+ if(!online)return;
+ $('lobbyButton').hidden=false;
+ $('playSolo').onclick=solo;
+ $('joinQueue').onclick=()=>moveNet('queue');$('makeInvite').onclick=()=>moveNet('create');
+ $('acceptInvite').onclick=()=>moveNet('join');$('rejectInvite').onclick=()=>lobby();
+ $('cancelMatch').onclick=()=>moveNet('leave');$('resign').onclick=resign;
+ $('copyInvite').onclick=async()=>{
+  const link=$('inviteLink');
+  try{await navigator.clipboard.writeText(link.value);$('copyInvite').textContent='Ссылка скопирована!'}
+  catch{link.focus();link.select();$('copyInvite').textContent='Скопируйте выделенную ссылку'}
+ };
+ $('inviteLink').onclick=e=>e.target.select();
+ $('lobbyButton').onclick=()=>{if(canPlay())lobby()};
+ $('help').onclick=()=>mode==='solo'?rules():duelRules();
+ const code=codeInLink();
+ if(location.hash==='#solo'&&!memoRead('sessionStorage',activeKey,false))return;
+ if(code){lobby('',code);return}
+ if(memoRead('sessionStorage',activeKey,false)){
+  lobby('Возвращаемся в матч…');buttonsEnabled(false);moveNet('poll');return
+ }
+ if(location.hash!=='#leaders'&&wallet.moves&&memoRead('sessionStorage','soloOpen',false))return;
+ lobby();
+ if(location.hash==='#leaders')leaders('d')
+}
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!screen&&mode==='duel'&&!e.defaultPrevented){e.preventDefault();resign()}
+});
+addEventListener('online',()=>{if((mode==='wait'||mode==='duel')&&!fetching&&snapshot?.state!=='finished')moveNet('poll')});
+
+// Show a burst on a real increment. The underlying score stays in its original element.
+;(() => {
+  const tally = document.querySelector('.tally');
+  if (!tally) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  function currencyPulse(button, amount) {
+    const icon = button.querySelector('.dish');
+    if (!icon?.animate || motion.matches || !tally.offsetWidth || document.hidden) return;
+    const piece = (type, frames, duration, delay=0, label='') => {
+      const fx = document.createElement('i');
+      fx.className = 'cash-'+type;
+      fx.setAttribute('aria-hidden','true');
+      fx.style.fontStyle = 'normal';
+      if (label) fx.textContent = label;
+      button.append(fx);
+      const anim = fx.animate(frames,{duration,delay,fill:'both',easing:'ease-out'});
+      anim.onfinish = anim.oncancel = () => fx.remove();
+    };
+    icon.animate([
+      {transform:'rotate(0) scale(1)'},
+      {transform:'rotate(-18deg) scale(1.21)',offset:.28},
+      {transform:'rotate(9deg) scale(.96)',offset:.63},
+      {transform:'rotate(0) scale(1)'}
+    ],{duration:480,easing:'ease-out'});
+    piece('flare',[
+      {opacity:.05,transform:'scale(.98)'},
+      {opacity:.94,transform:'scale(1.01)',offset:.24},
+      {opacity:0,transform:'scale(1.085)'}
+    ],530);
+    piece('gain',[
+      {opacity:0,transform:'translateY(.45em) scale(.5)'},
+      {opacity:1,transform:'translateY(-.32em) scale(1.12)',offset:.22},
+      {opacity:1,transform:'translateY(-.58em) scale(1)',offset:.72},
+      {opacity:0,transform:'translateY(-1.25em) scale(.86)'}
+    ],800,10,'+'+amount);
+    for (let n=0;n<6;n++) {
+      const a = n*Math.PI/3-.87;
+      const x = Math.cos(a)*2.12, y = Math.sin(a)*2.05;
+      piece('spark',[
+        {opacity:0,transform:'scale(.15)'},
+        {opacity:1,transform:'translate('+x*.74+'em,'+y*.74+'em) scale(1) rotate(40deg)',offset:.36},
+        {opacity:0,transform:'translate('+x+'em,'+y+'em) scale(.16) rotate(125deg)'}
+      ],450+(n%3)*60,25*n);
+    }
+  }
+  for(const counter of tally.querySelectorAll('#draniki,#cakes')) {
+    const button = counter.closest('button');
+    let previous;
+    new MutationObserver(() => {
+      const current = Number(counter.textContent), delta = current - previous;
+      previous = current;
+      if (delta>0 && Number.isSafeInteger(delta) && button && tally.offsetWidth) currencyPulse(button,delta);
+    }).observe(counter,{childList:true,characterData:true,subtree:true});
+  }
+})();
+
 const scene=document.querySelector('.scene');
+// hero is a portrait index (0–17), the same id used by celebrate().
+function tellTale(kind, count, hero, force = false) {
+  return mascotStories.show(kind, count, hero, force);
+}
+
+const mascotStories = (() => {
+  const lines = {
+    d: [
+      'Драник хрустит. Красться бесполезно!',
+      'Сметана на дранике — съедобный сугроб!',
+      'Как спрятать драник? Под вторым!',
+      'Лук режу, плачу. Драник ем, смеюсь!',
+      'Драник на лопатке освоил сальто!',
+      'Первый драник пробный. И пятый тоже!',
+      'Тёрка гудит. Начался концерт!',
+      'У нас сегодня снег из картошки!',
+      'Хруст на всю кухню! Это я тихонько ем.',
+      'Картошка в мундире? У нас можно без!',
+      'Веточка укропа — ёлка для драника!',
+      'А можно мне добавку до обеда?',
+      'Кто тут румянее? Я или драник?',
+      'Тонкие края у драника так и хрустят!',
+      'Вилка на старте. Драник, берегись!',
+      'Один драник остывает. Второй спасаю!',
+      'Три драника и морковка. Снеговик готов!',
+      'Лук бы тоже тёр картошку, да лап нет!'
+    ],
+    c: [
+      'Снежинка не тает! Она из глазури.',
+      'У пряника внутри спряталось яблоко!',
+      'Мёд в тесте. Пчёлам за работу пятёрка!',
+      'Аромат корицы добежал до ёлки!',
+      'Глазурью рисую. Ложкой стираю!',
+      'Хочу варежки с таким же узором!',
+      'Пряник на ёлке? Долго не провисит!',
+      'Пряник пахнет праздником. И корицей!',
+      'Узор на прянике можно съесть по лучику!',
+      'Один пряник к чаю. Второй для храбрости!',
+      'Взял бы на память. Но чай уже готов!',
+      'Нос нашёл пряники раньше меня!',
+      'Снег на прянике сладкий. Проверено!',
+      'Пряник круглый. Так проще катить к чаю!',
+      'У нас метель из сахарной пудры!',
+      'Чайник свистит. Тоже хочет пряник!',
+      'Мне кусочек со снежинкой. Всю снежинку!',
+      'Сначала ем узор. А дальше как пойдёт!'
+    ]
+  };
+  const aliases = { bear:0, bison:1, zubr:1, stork:8, fox:9, hare:10, rabbit:10,
+    manul:14, leopard:12, 'snow-leopard':12, tiger:13, 'amur-tiger':13 };
+  const bags = { d:[], c:[] }, previousLine = { d:null, c:null };
+  function draw(kind) {
+    const bag = bags[kind];
+    if (!bag.length) {
+      bag.push(...lines[kind]);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      const end = bag.length - 1;
+      if (bag[end] === previousLine[kind]) [bag[0], bag[end]] = [bag[end], bag[0]];
+    }
+    return previousLine[kind] = bag.pop();
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'mascot-tale';
+  bubble.hidden = true;
+  bubble.setAttribute('role','status');
+  bubble.setAttribute('aria-atomic','true');
+  const speaker = document.createElement('b'), words = document.createElement('span');
+  bubble.append(speaker, words);
+  document.body.append(bubble);
+  let current = null, expiry, frameId;
+  function hide() {
+    current = null;
+    clearTimeout(expiry);
+    cancelAnimationFrame(frameId);
+    bubble.hidden = true;
+    document.body.classList.remove('tale-live','tale-inset');
+  }
+
+  const bound = (v, min, max) => Math.max(min, Math.min(max, v));
+  const rect = el => el.getBoundingClientRect();
+  function place() {
+    if (!current) return;
+    const w = document.documentElement.clientWidth, h = innerHeight;
+    const hosts = actors.map(rect);
+    const central = document.querySelector('.arena:not([hidden]), #duelArena:not([hidden]), #foyer:not([hidden])');
+    const column = central && rect(central);
+    const brand = document.querySelector('header .brand'), nav = document.querySelector('header nav');
+    const brandBox = brand && rect(brand), navBox = nav && rect(nav);
+    const portrait = matchMedia('(max-aspect-ratio:4/5)').matches;
+    const order = [current.side, 1-current.side];
+    if (!portrait && h <= 480 && navBox && navBox.height > navBox.width) order.sort((a,b) => b-a);
+    bubble.hidden = false;
+    document.body.classList.toggle('tale-inset', portrait);
+    for (const side of order) {
+      const host = hosts[side];
+      let left, right, top, bottom;
+      if (portrait) {
+        // Replace the title briefly, keeping both mascots and all controls visible.
+        left = Math.max(5, Math.min(hosts[0].right-4, w*.28));
+        right = Math.min(w-5, Math.max(hosts[1].left+4, w*.72));
+        top = Math.max(brandBox?.bottom || 0, navBox?.bottom || 0) + 5;
+        bottom = Math.min(column?.top || h, host.bottom) - 6;
+      } else {
+        left = side ? Math.max(column?.right+12 || 0, w*.61) : 10;
+        right = side ? w-10 : Math.min(column?.left-12 || w, w*.39);
+        top = 9;
+        const obstacle = side ? navBox : brandBox;
+        if (obstacle && obstacle.width && obstacle.height) {
+          if (side && obstacle.height > obstacle.width) right = Math.min(right,obstacle.left-8);
+          else top = Math.max(top,obstacle.bottom+9);
+        }
+        bottom = Math.min(h-6, host.top + host.height*.085);
+      }
+      const width = Math.min(310, Math.floor(right-left));
+      if (width < 108 || bottom-top < 30) continue;
+      const small = portrait || width < 203 || bottom-top < 82;
+      bubble.classList.toggle('tale-short',small);
+      bubble.style.width = width+'px';
+      const size = Math.round(bound(portrait ? w*.036 : w*.014, 13, portrait ? 18 : 20));
+      let fs = size;
+      for (; fs >= 11; fs--) {
+        bubble.style.fontSize = fs+'px';
+        if (bubble.offsetHeight <= bottom-top) break;
+      }
+      if (fs < 11) continue;
+      const bh = bubble.offsetHeight;
+      const anchor = host.left + host.width*(side ? .44 : .56);
+      const x = bound((portrait ? w*.5 : anchor)-width*.5, left, right-width);
+      const y = bound(portrait ? host.top+host.height*.39-bh*.5 : host.top-bh-8,top,bottom-bh);
+      bubble.dataset.tail = portrait ? (side ? 'right' : 'left') : 'down';
+      bubble.style.setProperty('--tail-x',bound(anchor-x,24,width-24)+'px');
+      bubble.style.left = Math.round(x)+'px';
+      bubble.style.top = Math.round(y)+'px';
+      return;
+    }
+    bubble.hidden = true;
+    document.body.classList.remove('tale-inset');
+  }
+
+  function show(kind, count, hero, force) {
+    if (kind !== 'd' && kind !== 'c') return false;
+    if (!force && (!Number.isInteger(count) || count < 2 || count % 2)) {
+      hide();
+      return false;
+    }
+    if (dialog.open || document.hidden) return false;
+    const id = aliases[hero] ?? Number(hero);
+    if (!Number.isInteger(id) || !heroes[species[id]]) return false;
+    hide();
+    const match = actors.findIndex(a => Number(a.dataset.id) === id % 16);
+    const side = match >= 0 && actors[0].dataset.id !== actors[1].dataset.id ? match : kind === 'd' ? 0 : 1;
+    current = {id, kind, side, name: heroes[species[id]][0], text: draw(kind)};
+    speaker.textContent = current.name;
+    words.textContent = current.text;
+    bubble.dataset.treat = kind;
+    document.body.classList.add('tale-live');
+    place();
+    expiry = setTimeout(hide, 4600);
+    return true;
+  }
+
+  // When the winning pair opens the results dialog, keep its line in the reading flow.
+  function transfer() {
+    if (!current || !dialog.open) return;
+    const record = current;
+    hide();
+    if (!['between','final'].includes(dialog.dataset.screen)) return;
+    const content = document.getElementById('modalBody');
+    if (!content || content.querySelector('.tale-slip')) return;
+    const slip = document.createElement('div'), pic = document.createElement('canvas');
+    const copy = document.createElement('div'), name = document.createElement('b');
+    slip.className = 'tale-slip';
+    slip.dataset.treat = record.kind;
+    pic.setAttribute('aria-hidden','true');
+    pic.style.background = art[record.id][1];
+    copyPhoto(record.id,pic);
+    name.textContent = record.name;
+    copy.append(name,document.createTextNode(record.text));
+    slip.append(pic,copy);
+    const payout = content.querySelector('.payout');
+    if (payout) payout.after(slip); else content.prepend(slip);
+  }
+  new MutationObserver(transfer).observe(dialog,{attributes:true,attributeFilter:['open','data-screen']});
+  new MutationObserver(() => { if (!scene.hasAttribute('data-pair')) hide(); })
+    .observe(scene,{attributes:true,attributeFilter:['data-pair']});
+  function arrange() {
+    if (!current) return;
+    cancelAnimationFrame(frameId);
+    frameId = requestAnimationFrame(place);
+  }
+  addEventListener('resize',arrange);
+  addEventListener('scroll',arrange,{passive:true});
+  document.addEventListener('visibilitychange',() => { if (document.hidden) hide(); });
+  return {show,hide};
+})();
+tellTale.hide = mascotStories.hide;
+
+// Colour, audio and little things to discover in the landscape.
+const prefs=$('preferences'),settings=$('settings');
+const levelsMix=['musicVol','forestVol','sfxVol'].map((key,i)=>{
+ const input=$(key),value=Number(get(key,[32,38,61][i]));
+ input.value=Number.isFinite(value)?value:50;
+ input.oninput=()=>{
+  save(key,input.value);
+  if(!sound&&+input.value){sound=true;save('sound','on');changeSound()}
+  updateMix()
+ };
+ input.onchange=()=>{if(key==='sfxVol')sfx('tap',1)};
+ return input
+});
+function updateMix(){
+ const [music,forest,fx]=levelsMix.map(el=>{
+  el.nextElementSibling.value=el.value+'%';return Number(el.value)/100
+ });
+ const toggle=$('toggleMusic');
+ toggle.setAttribute('aria-pressed',String(sound));
+ toggle.querySelector('use').setAttribute('href',sound?'#i-sound':'#i-muted');
+ toggle.querySelector('span').textContent=sound?'Выключить звук':'Включить звук';
+ audio.mix(sound,music,forest,fx,document.hidden||videoOpen)
+}
+function sceneStyle(name,live=false){
+ const classic=name==='classic';
+ document.body.classList.toggle('classic',classic);
+ $('classic').setAttribute('aria-pressed',String(classic));$('tale').setAttribute('aria-pressed',String(!classic));
+ if(live){
+  save('backdrop',name);sfx('scene');
+  if(!reduced.matches)for(const layer of scene.querySelectorAll('.grove,.distant,.near'))layer.animate([{opacity:.44},{opacity:1}],{duration:380,easing:'ease-out'})
+ }
+}
+function togglePrefs(show){
+ prefs.hidden=!show;settings.setAttribute('aria-expanded',String(show));
+ if(show){window.Delivery?.close();tellTale.hide();prefs.scrollTop=0}
+}
+settings.onclick=()=>togglePrefs(prefs.hidden);
+$('closePrefs').onclick=()=>{togglePrefs(false);settings.focus()};
+$('classic').onclick=()=>sceneStyle('classic',true);$('tale').onclick=()=>sceneStyle('tale',true);
+$('toggleMusic').onclick=()=>$('sound').click();
+for(const type of ['pointerdown','focusin'])document.addEventListener(type,e=>{
+ if(!prefs.hidden&&!prefs.contains(e.target)&&!settings.contains(e.target)&&!$('sound').contains(e.target))togglePrefs(false)
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!prefs.hidden){e.preventDefault();e.stopImmediatePropagation();togglePrefs(false);settings.focus()}
+},true);
+function placeFriends(){
+ const small=matchMedia('(max-aspect-ratio:4/5)').matches;
+ for(const [side,host] of actors.entries()){
+  const b=host.getBoundingClientRect(),el=$('companion'+side);
+  const x=Math.max(0,b.left+b.width*.12),right=Math.min(innerWidth,b.right-b.width*.12);
+  const limit=innerWidth*(small?.277:.256);
+  const width=Math.min(right-x,limit);
+  Object.assign(el.style,{top:(b.top+b.height*.073)+'px',left:(side?right-width:x)+'px',width:width+'px',height:(b.height*(small?.66:.74))+'px'});
+  const hero=heroes[species[+host.dataset.id]];if(!hero)continue;
+  el.title=hero[0]+(hero[1]==='d'?' расскажет о драниках':' расскажет о пряниках');
+  el.setAttribute('aria-label',el.title)
+ }
+}
+function iceDust(x,y,n,base,star=false){
+ if(reduced.matches||pieces.length>240)return;
+ for(let i=0;i<n;i++){
+  const a=Math.random()*6.28, speed=40+Math.random()*170;
+  pieces.push({x:x+Math.cos(a)*7,y:y+Math.sin(a)*7,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-(star?70:180),t:0,life:.5+Math.random()*.75,r:2+Math.random()*(star?7:4),spark:i%4!==1,spin:(Math.random()-.5)*8,angle:a,c:['#fff',base,'#fff8cd','#b9efff'][i%4]})
+ }
+}
+function setupScene(){
+ sceneStyle(get('backdrop','tale'));placeFriends();updateMix();
+ new ResizeObserver(placeFriends).observe(scene);
+ for(const actor of actors)new MutationObserver(placeFriends).observe(actor,{attributes:true,attributeFilter:['data-id']});
+ for(const side of [0,1]){
+  const face=$('companion'+side),spark=$('spark'+side),star=$('star'+side);
+  face.onclick=()=>{
+   if(videoOpen||screen||mode==='solo'&&locked)return;
+   const actor=actors[side],id=Number(actor.dataset.id),key=species[id];
+   clearTimeout(cheerTimer);quote.hidden=true;
+   sfx('hero',key);tellTale(heroes[key][1],0,id,true);
+   const b=face.getBoundingClientRect();iceDust(b.left+b.width*(side?.25:.75),b.top+b.height*.64,12,'#ffc549',true);
+   if(!reduced.matches)actor.querySelector('.gift')?.animate([{translate:'0 0'},{translate:'0 -18px',offset:.32},{translate:'0 0'}],{duration:520,easing:'ease-in-out'})
+  };
+  spark.onclick=()=>{
+   sfx('fir',side);const b=spark.getBoundingClientRect();
+   iceDust(b.left+b.width*.5,b.top+14,35,'#c7f7ff');
+   if(!reduced.matches)for(const branch of scene.querySelectorAll(side?'.near-right':'.near-left'))branch.animate([{rotate:'0deg'},{rotate:side?'3deg':'-3deg',translate:'0 9px'},{rotate:side?'-1.5deg':'1.5deg'},{rotate:'0deg',translate:'0 0'}],{duration:540,easing:'ease-in-out'})
+  };
+  star.onclick=()=>{
+   sfx('wish',side);const b=star.getBoundingClientRect();iceDust(b.left+b.width/2,b.top+b.height/2,24,side?'#6cdeff':'#ffb945',true);
+   if(reduced.matches)return;
+   star.animate([{rotate:'0deg',scale:1},{rotate:'165deg',scale:1.75},{rotate:'360deg',scale:1}],{duration:720});
+   for(let j=1;j<=3;j++)setTimeout(()=>{
+    const x=(.12+Math.random()*.17)*innerWidth;
+    iceDust(side?innerWidth-x:x,innerHeight*(.14+.15*Math.random()),10,'#ffe48a',true)
+   },j*180)
+  }
+ }
+ document.addEventListener('visibilitychange',updateMix);
+ addEventListener('pageshow',updateMix);
+ addEventListener('pagehide',()=>{
+  audio.mix(false,0,0,0,true);
+  if(mode==='wait'&&!snapshot?.invite)fetch(duelURL,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',key:playerKey})}).catch(()=>{})
+ });
+ const unlock=e=>{if(e.isTrusted&&!e.target.closest?.('#sound,#toggleMusic'))updateMix()};
+ document.addEventListener('pointerdown',unlock,{capture:true,once:true});
+ document.addEventListener('keydown',unlock,{capture:true,once:true});
+ document.addEventListener('click',unlock,{capture:true,once:true});
+ document.addEventListener('click',e=>{
+  if(!sound||videoOpen)return;
+  const link=e.target.closest('button');
+  if(!link||link.matches('.tile,.lucky,.companion,.fir,#sound,#toggleMusic,#hint,#classic,#tale'))return;
+  sfx(link.matches('#makeInvite,#joinQueue,#playSolo,#acceptInvite')?'queue':'menu')
+ },true)
+}
+
 const hover=matchMedia('(hover:hover) and (pointer:fine)');
 function depth(x=0,y=0){
  const px=Math.min(9,innerWidth*.006),py=Math.min(5,innerHeight*.006);
@@ -726,7 +1465,7 @@ function loadImage(image,src){
 Promise.all([loadImage(asset,PORTRAITS),...atlas.map((im,i)=>loadImage(im,sheetURLs[i]))]).then(()=>{
  prepGifts();for(let i=0;i<art.length;i++)sprites.push(makePortrait(i));
  changeSound();snow();restore();
- if(location.hash==='#leaders')leaders('d');
- addEventListener('hashchange',()=>{if(location.hash==='#leaders')leaders('d')})
+ setupModes();setupScene();
+ addEventListener('hashchange',()=>{if(mode==='wait'||mode==='duel'||locked)return;if(codeInLink())lobby('',codeInLink());else if(location.hash==='#leaders')leaders('d')})
 }).catch(err=>{console.error(err);$('tip').textContent='Не удалось загрузить игру. Обновите страницу.'});
 })();

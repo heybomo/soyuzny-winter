@@ -84,6 +84,72 @@
     });
   }
 
+  // Three independent buses, unlocked by a real gesture. Decode each bed once.
+  let fxVolume=.65, active=false, inBackground=false;
+  const beds=[{url:'waltz.mp3',volume:.3},{url:'winter.mp3',volume:.28}];
+  function fade(node,value) {
+    if(!node||!ctx)return;
+    const gain=node.gain,now=ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(value,now,.055);
+  }
+  function balance(){
+    fade(bus,fxVolume);
+    for(const bed of beds){
+      const on=active&&!inBackground&&enabled&&bed.volume>0;
+      if(on&&ctx&&!bed.started){
+        bed.started=true;
+        const start=buffer=>{
+          const src=ctx.createBufferSource();
+          src.buffer=buffer;src.loop=true;
+          bed.gain=ctx.createGain();bed.gain.gain.value=0;
+          src.connect(bed.gain).connect(output);src.start();bed.source=src;
+          balance();
+        };
+        if(location.protocol==='file:'&&!bed.url.startsWith('data:')){
+          const media=bed.media=new Audio(bed.url);
+          media.loop=true;media.volume=bed.volume;
+        }else fetch(bed.url).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
+          .then(buf=>ctx.decodeAudioData(buf)).then(start).catch(()=>{bed.started=false});
+      }
+      if(bed.media){
+        bed.media.volume=bed.volume;
+        if(!on)bed.media.pause();
+        else if(bed.media.paused)bed.media.play().catch(()=>{});
+      }
+      fade(bed.gain,on?bed.volume:0);
+    }
+  }
+  function mix(on, music, forest, fx, suspended){
+    inBackground=suspended;
+    fxVolume=fx;
+    beds[0].volume=music;
+    beds[1].volume=forest;
+    if(!on||suspended){
+      if(enabled)mute();
+      balance();return;
+    }
+    enabled=true;
+    if(ready())active=true;
+    balance();
+  }
+  function snowdust(t, hz, duration, level){
+    const len=Math.floor(ctx.sampleRate*duration),grain=ctx.createBuffer(1,len,ctx.sampleRate);
+    const data=grain.getChannelData(0);
+    for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2)*Math.min(1,i/300);
+    const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),amp=ctx.createGain();
+    src.buffer=grain;bp.type='bandpass';bp.frequency.value=hz;bp.Q.value=.76;
+    bp.frequency.exponentialRampToValueAtTime(hz*.38,t+duration);amp.gain.value=level;
+    src.connect(bp).connect(amp).connect(bus);src.start(t);
+  }
+  function chirp(t,a,b,d){
+    const src=ctx.createOscillator(),gain=ctx.createGain();
+    src.frequency.setValueAtTime(a,t);src.frequency.exponentialRampToValueAtTime(b,t+d);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.052,t+.016);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+d);
+    src.connect(gain).connect(bus);src.start(t);src.stop(t+d+.02);
+  }
+
   function play(name, k = 0) {
     if (!ready()) return;
     const t = ctx.currentTime + 0.009;
@@ -91,6 +157,35 @@
     const run = (pitches, step, start = 0) => pitches.forEach((p, i) =>
       note(t + start + step * i, p, 0.115, 1.05));
     switch (name) {
+      case 'turn':
+        snowdust(t,2800,.11,.08); note(t,[67,69,71,74][n%4],.069,.32);
+        break;
+      case 'dranik':
+        snowdust(t,3200,.24,.055);
+        run([62,69,74+n%2*2],.067);
+        if(n>1)bells(t+.19);break;
+      case 'pryanik':
+        [71,74,78,83].forEach((p,i)=>note(t+i*.064,p,.08,.77));
+        bells(t+.132);break;
+      case 'fir':
+        snowdust(t,4400,.57,.17);snowdust(t+.12,2300,.33,.13);bells(t+.19);
+        break;
+      case 'wish':
+        [74,78,81,86,90,93].forEach((p,i)=>note(t+i*.09,p-(n%2?5:0),.061,.96));break;
+      case 'hero':{
+        const root=[185,147,556,466,622,233,311,208][n%8];
+        chirp(t,root,root*1.52,.17);chirp(t+.124,root*1.33,root*(n%2?1.95:.86),.25);
+        break;
+      }
+      case 'scene':
+        snowdust(t,2800,.39,.09);run([74,81,86],.082);break;
+      case 'hint':
+        note(t,81,.08,.61);note(t+.16,85,.09,.59);break;
+      case 'menu':
+        chirp(t,380,550,.095);break;
+      case 'queue':
+        note(t,67,.059,.61);note(t+.13,74,.069,.76);break;
+
       case 'tap':
         note(t, [69, 74, 78][Math.min(n, 2)], 0.11, 0.52);
         break;
@@ -120,5 +215,5 @@
     }
   }
 
-  window.Chimes = Object.freeze({ set, play, mute });
+  window.Chimes = Object.freeze({ set, play, mute, mix });
 })();

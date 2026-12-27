@@ -6,12 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071d5a">
-<meta name="description" content="Новогодняя игра телеканала «Союзный». Пройдите семь уровней, соберите драники и пирожные и попадите в топ-50.">
+<meta name="description" content="Новогодняя игра телеканала «Союзный». Пройдите семь уровней, соберите драники и пряники и попадите в топ-50.">
 <title>Снежные пары — СОЮЗНЫЙ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230064ce'/%3E%3Cpath d='M32 6v52M9 19l46 26M9 45l46-26M24 13l8 7 8-7M24 51l8-7 8 7' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=journey11">
-<link rel="stylesheet" href="delivery.css?v=journey11">
-<link rel="stylesheet" href="videos.css?v=journey11">
+<link rel="stylesheet" href="game.css?v=snow15">
+<link rel="stylesheet" href="delivery.css?v=snow15">
+<link rel="stylesheet" href="videos.css?v=snow15">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -29,7 +29,7 @@
 <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" stroke-width="2.5"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="m4 12 15-8-3 16-6-4-2 4v-5l7-7-8 6z" fill="none"/></symbol>
 <symbol id="i-live" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" fill="currentColor"/></symbol>
-<image id="treats" href="food.webp" width="1774" height="887"/>
+<image id="treats" href="awards.webp" width="1774" height="887"/>
 <image id="winter-art" href="night.webp" width="1672" height="941"/>
 <clipPath id="evergreen-left"><path d="M0 712Q18 714 27 730L19 727 30 743 41 752Q55 736 76 730L74 734Q105 717 115 748L103 750 114 758 108 758 113 765 100 774Q155 755 175 795Q219 792 257 830Q309 807 331 850L322 856 331 867Q383 857 430 885Q506 872 618 922Q700 908 799 937L847 941H0Z"/></clipPath>
 <clipPath id="evergreen-right"><path d="M980 941Q1084 914 1132 891Q1192 870 1256 884Q1285 864 1334 856Q1364 792 1446 829Q1484 815 1516 829L1511 812 1472 808Q1470 780 1512 766L1545 758Q1583 730 1623 755L1609 733Q1611 695 1672 721V941Z"/></clipPath>
@@ -41,26 +41,93 @@
  <svg class="actor bear" viewBox="0 0 760 1024"></svg>
  <svg class="near near-left" viewBox="0 700 847 241"><g clip-path="url(#evergreen-left)"><use href="#winter-art"/></g></svg>
  <svg class="near near-right" viewBox="980 700 692 241"><g clip-path="url(#evergreen-right)"><use href="#winter-art"/></g></svg>
+ <img src="pine.webp" class="near near-left" alt="">
+ <img src="pine.webp" class="near near-right" alt="">
 </div>
 <canvas id="flakes" aria-hidden="true"></canvas>
 <header>
  <a class="brand" target="_blank" rel="noopener noreferrer" href="https://soyuzny.media/" aria-label="Телеканал Союзный, на главную"><img src="logo.svg" alt="Союзный"></a>
  <nav aria-label="Управление игрой">
+  <button class="round" id="lobbyButton" aria-label="В лобби" title="В лобби" hidden><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-8H9v8H3Z"/></svg></button>
   <button class="round" id="leaderboard" title="Рейтинг игроков" aria-label="Рейтинг игроков"><svg><use href="#i-cup"/></svg><span>Рейтинг</span></button>
   <button class="round" id="clips" aria-label="Мои видео и рецепты" title="Мои видео и рецепты"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10L22 7V17L16 14Z"/></svg></button>
+  <button class="round" id="settings" title="Фон и звук" aria-label="Фон и звук" aria-controls="preferences" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="2.4" y="3" width="19.2" height="18" rx="4"/><circle cx="8" cy="8.6" r="1.7" fill="#ffdb72" stroke="none"/><path d="M3 17l5-5 3.8 3.6L16 10l5.5 7"/></svg></button>
   <button class="round" id="sound" aria-label="Включить звук" title="Включить звук" aria-pressed="false"><svg><use href="#i-muted"/></svg></button>
   <button class="round" id="help" aria-label="Как играть" title="Как играть"><svg><use href="#i-help"/></svg></button>
   <button class="round" id="pause" aria-label="Пауза и настройки" title="Пауза и настройки"><svg><use href="#i-pause"/></svg></button>
  </nav>
 </header>
+<aside id="preferences" aria-label="Фон и звук" hidden>
+ <div class="settingHead"><strong>Фон и звук</strong><button class="round" id="closePrefs" aria-label="Закрыть настройки"><svg><use href="#i-close"/></svg></button></div>
+ <div class="landscapes">
+  <button id="tale" aria-pressed="true"><i></i>Сказка</button>
+  <button id="classic" aria-pressed="false"><i></i>Классика</button>
+ </div>
+ <div class="mixHead"><button id="toggleMusic" aria-pressed="false"><svg><use href="#i-muted"/></svg><span>Включить звук</span></button></div>
+ <label>Музыка<input type="range" min="0" max="100" step="1" id="musicVol"><output for="musicVol"></output></label>
+ <label>Зимний лес<input type="range" min="0" max="100" step="1" id="forestVol"><output for="forestVol"></output></label>
+ <label>Эффекты<input type="range" min="0" max="100" step="1" id="sfxVol"><output for="sfxVol"></output></label>
+ <p>Нажмите на маскота, звезду или заснеженную ветку в углу и посмотрите, что произойдёт.</p>
+</aside>
+<div id="touchScene" aria-label="Интерактивная сцена" role="group">
+ <button class="companion" id="companion0" aria-label="Спросить у зубра про драники"></button>
+ <button class="companion" id="companion1" aria-label="Спросить у медведя про пряники"></button>
+ <button class="fir firL" id="spark0" title="Стряхнуть снег" aria-label="Стряхнуть снег с левой ветки"></button>
+ <button class="fir firR" id="spark1" title="Стряхнуть снег" aria-label="Стряхнуть снег с правой ветки"></button>
+ <button class="lucky starLeft" id="star0" title="Загадать желание" aria-label="Загадать желание на левую звезду"></button>
+ <button class="lucky starRight" id="star1" title="Запустить звёздный дождь" aria-label="Запустить звёздный дождь"></button>
+</div>
+
 <main>
  <div class="headline"><h1>Снежные <span>пары</span></h1></div>
+ <section id="foyer" aria-label="Лобби игры" hidden>
+   <div id="prizeLine">
+    <button id="infoD" aria-label="Что такое драники?" aria-controls="delivery" aria-expanded="false"><i class="dish food-d"></i><b>Драники</b></button>
+    <div class="prizeAnd">и</div>
+    <button id="infoC" aria-label="Что такое пряники?" aria-controls="delivery" aria-expanded="false"><i class="dish food-c"></i><b>Пряники</b></button>
+   </div>
+   <div id="matchPanel">
+    <div id="matchIntro">
+     <h2 id="matchTitle">Дуэль 1 на 1</h2>
+     <p id="matchRules">Найдите больше пар на поле 4 × 4</p>
+     <label for="duelName" class="nicknameBox"><span>Ваш ник</span><input id="duelName" spellcheck="false" maxlength="22" autocomplete="off"><svg viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg></label>
+     <div id="matchMenu">
+      <button class="primary" id="joinQueue"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>ВСТАТЬ В ОЧЕРЕДЬ</button>
+      <button class="secondary" id="makeInvite"><svg viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 117 7l-2 2M7 10l-2 2a5 5 0 107 7l2-2"/></svg>Пригласить друга</button>
+     </div>
+     <div id="invited" hidden>
+      <button class="primary" id="acceptInvite">Принять приглашение</button>
+      <button class="linkbutton" id="rejectInvite">Вернуться в лобби</button>
+     </div>
+     <div id="matchNotice" role="status"></div>
+    </div>
+    <div id="matchWaiting" hidden>
+     <h2 id="waitHeading">Ищем соперника</h2>
+     <div class="waitingFaces"><canvas id="hostFace"></canvas><i>VS</i><div class="unknownFace">?</div></div>
+     <p id="waitText" role="status"></p>
+     <div id="sendInvite" hidden>
+      <input id="inviteLink" type="text" readonly aria-label="Ссылка на дуэль">
+      <button class="primary" id="copyInvite">Скопировать ссылку</button>
+     </div>
+     <button id="cancelMatch" class="secondary">Покинуть очередь</button>
+    </div>
+   </div>
+   <button id="playSolo" class="secondary"><svg><use href="#i-star"/></svg><span>Играть одному</span><small>7 уровней</small></button>
+ </section>
+ <section id="duelArena" hidden aria-label="Дуэль на двоих">
+  <div id="playerList"></div>
+  <div class="turnStatus"><strong id="whoPlays" aria-live="polite"></strong><span id="seconds"></span></div>
+  <div class="frame" style="--ratio:1;--long:4"><div id="duelGrid" role="group" aria-label="Общее поле 4 на 4"></div></div>
+  <div id="duelActions"><div id="duelLine" role="status"></div><button id="resign" class="secondary">Выйти</button></div>
+  <div class="duelEnd" hidden></div>
+ </section>
+
  <div class="arena">
   <div class="journey"><strong id="levelLabel">Уровень 1 из 7</strong><div id="trail" aria-hidden="true"></div><span id="dimensions">2 × 2</span></div>
   <div class="tally">
    <button id="showD" aria-controls="delivery" aria-expanded="false"><i class="dish food-d" aria-hidden="true"></i><span>Драники<strong id="draniki">0</strong></span></button>
    <div class="movecount">Ходы<strong id="moves">0</strong></div>
-   <button id="showC" aria-controls="delivery" aria-expanded="false"><i class="dish food-c" aria-hidden="true"></i><span>Пирожные<strong id="cakes">0</strong></span></button>
+   <button id="showC" aria-controls="delivery" aria-expanded="false"><i class="dish food-c" aria-hidden="true"></i><span>Пряники<strong id="cakes">0</strong></span></button>
   </div>
   <section class="frame" aria-label="Игровое поле">
    <div id="board" role="group" aria-label="Найдите две пары"></div>
@@ -73,6 +140,7 @@
  </div>
 </main>
 <aside id="delivery" hidden></aside>
+<div id="rewardToast" role="status" hidden></div>
 <canvas id="effects" aria-hidden="true"></canvas>
 <div id="ann" aria-live="polite" class="sr"></div>
 <dialog id="modal" aria-labelledby="modalName">
@@ -85,8 +153,8 @@
  </div>
 </dialog>
 <noscript>Для игры включите JavaScript в браузере.</noscript>
-<script src="sound.js?v=journey11"></script>
-<script src="delivery.js?v=journey11"></script>
-<script src="videos.js?v=journey11"></script>
-<script src="game.js?v=journey11"></script>
+<script src="sound.js?v=snow15"></script>
+<script src="delivery.js?v=snow15"></script>
+<script src="videos.js?v=snow15"></script>
+<script src="game.js?v=snow15"></script>
 </body></html>

@@ -3,12 +3,12 @@
 (() => {
   'use strict';
   const limit = 100 * 1024 * 1024;
-  const dishes = {d:'Драники', c:'Пирожное «Картошка»'};
+  const dishes = {d:'Драники', c:'Пряники'};
   const formats = {
     'video/mp4':'mp4', 'video/webm':'webm', 'video/quicktime':'mov', 'video/x-m4v':'m4v'
   };
   const sample = location.protocol === 'file:'
-    ? 'https://heybomo.github.io/soyuzny-winter/games/snow-triples/recipes.mp4' : 'recipes.mp4';
+    ? 'https://heybomo.github.io/soyuzny-winter/games/snow-triples/recipes.mp4?v=snow15' : 'recipes.mp4?v=snow15';
   const paths = {
     close:'M6 6l12 12M6 18 18 6', back:'M19 12H5m7-7-7 7 7 7',
     add:'M12 5v14M5 12h14', play:'M8 5v14l11-7z',
@@ -138,7 +138,7 @@
     async function library(success='') {
       const revision=view('Видеорецепты',
         '<button id="wv-example"><span class="wv-play">'+icon('play')+'</span>'+
-        '<span class="wv-intro"><small>Готовим с «Союзным»</small><strong>Драники и «Картошка»</strong></span>'+
+        '<span class="wv-intro"><small>Готовим с «Союзным»</small><strong>Драники и пряники</strong></span>'+
         '<span class="wv-plates">'+plate('d')+plate('c')+'</span></button>'+
         '<div class="wv-row"><h3>Мои видео <span id="wv-total"></span></h3>'+
         '<button class="wv-gold" id="wv-add">'+icon('add')+'Добавить</button></div>'+
@@ -182,7 +182,7 @@
       const revision=view('Добавить видео',
         '<form id="wv-form"><fieldset><legend>Что готовим?</legend><div class="wv-choice">'+
         ['d','c'].map(k=>'<button type="button" id="wv-kind-'+k+'" aria-pressed="'+(k==='d')+'">'+
-          plate(k)+(k==='d'?'Драники':'«Картошка»')+'</button>').join('')+'</div></fieldset>'+
+          plate(k)+(k==='d'?'Драники':'Пряники')+'</button>').join('')+'</div></fieldset>'+
         '<label for="wv-title">Название</label><input id="wv-title" type="text" maxlength="70" required autocomplete="off" placeholder="Например, бабушкин рецепт">'+
         '<label for="wv-file">Видеофайл</label><input hidden id="wv-file" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v">'+
         '<button id="wv-pick" type="button"><span id="wv-thumb">'+icon('upload')+'</span>'+
@@ -286,7 +286,7 @@
           '<p>Исходный файл на устройстве останется.</p><div class="wv-choice">'+
           '<button id="wv-cancel" class="wv-plain">Отмена</button><button id="wv-confirm" class="wv-danger">Удалить</button></div></div>':''));
       const video=$('video');
-      const heading=item?item.title:'Драники и пирожное «Картошка»';
+      const heading=item?item.title:'Драники и пряники';
       $('name').textContent=heading;video.setAttribute('aria-label',heading);
       video.onerror=()=>{
         if(page===revision)note(item?playable:'Пример недоступен. Проверьте подключение к интернету и попробуйте ещё раз.',true);

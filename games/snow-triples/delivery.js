@@ -3,13 +3,13 @@
 
   const card = document.getElementById('delivery');
   const modal = document.getElementById('modal');
-  const field = document.querySelector('.frame') || document.getElementById('board');
-  const buttons = { d: document.getElementById('showD'), c: document.getElementById('showC') };
+  const field = document.querySelector('.arena .frame') || document.getElementById('board');
+  const buttons = { d: document.getElementById('showD'), c: document.getElementById('showC'), dd:document.getElementById('infoD'), cc:document.getElementById('infoC') };
   if (!card || !buttons.d || !buttons.c) return;
 
   const items = {
     d: ['Драники', 'box-d.webp', 'Коробка с драниками'],
-    c: ['Пирожные «Картошка»', 'box-c.webp', 'Коробка с пирожными «Картошка»']
+    c: ['Тульские пряники', 'box-pryaniki.webp', 'Коробка с тульскими пряниками']
   };
   card.setAttribute('aria-labelledby', 'deliveryName');
   card.innerHTML = `
@@ -71,8 +71,8 @@
       return;
     }
     // Keep the centre of the playing field clear on wider screens.
-    const atLeft = active === buttons.d;
-    const board = field?.getBoundingClientRect() || anchor;
+    const atLeft = active === buttons.d || active === buttons.dd;
+    const board = field?.offsetWidth ? field.getBoundingClientRect() : anchor;
     const edge = atLeft ? Math.min(board.left, anchor.left) : Math.max(board.right, anchor.right);
     const beside = (atLeft ? edge - left : right - edge) - gap;
     const below = bottom - anchor.bottom - gap;
@@ -94,7 +94,7 @@
   }
 
   function show(key) {
-    const trigger = buttons[key];
+    const trigger = buttons[key];key=key[0];
     if (!trigger || modal?.open || trigger.disabled) return;
     clearTimeout(leaveTimer);
     if (active === trigger) return;
@@ -108,8 +108,8 @@
     photo.replaceChildren(img);
     title.textContent = name;
     details.textContent = key === 'd'
-      ? 'Драники — румяные оладьи из тёртого картофеля. Их приносят зубр, заяц, аист и снежный барс.'
-      : '«Картошка» — пирожное из бисквитной крошки с какао. Его приносят медведь, лиса, манул и амурский тигр.';
+      ? 'Драники — румяные оладьи из тёртого картофеля. Их приносят зубр, заяц, аист и лиса.'
+      : 'Тульские пряники — медовая выпечка с яблочной начинкой и белой глазурью. Их приносят медведь, снежный барс, манул и амурский тигр.';
     card.dataset.dish = key;
     trigger.setAttribute('aria-expanded', 'true');
     card.hidden = false;

@@ -5,8 +5,8 @@
   touch-action: manipulation;
 }
 #showD[aria-expanded="true"], #showC[aria-expanded="true"] {
-  background: #7de8ff21;
-  box-shadow: 0 0 0 3px #7de8ff21;
+  outline: 2px solid #fff9d9;
+  outline-offset: 2px;
 }
 #showD[aria-expanded="true"] .dish, #showC[aria-expanded="true"] .dish {
   filter: drop-shadow(0 1px 5px #ffe4a8);
