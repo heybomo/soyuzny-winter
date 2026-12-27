@@ -148,35 +148,20 @@ function celebrate(id,loot){
   }
  }
 }
-const metalColors=[
- ['#85f6ff','#0771ed','#48057c'],['#ffb18a','#f11735','#720020'],
- ['#cbfcef','#00b692','#01564e'],['#ffd5fc','#b455ef','#4f157e'],
- ['#e1faff','#0688ff','#113ca8'],['#ffffe9','#ffb82e','#c04a07'],
- ['#fff8ff','#f355ad','#960542'],['#ffffff','#edefff','#72b2ed'],
- ['#fff599','#88c82a','#247649'],['#adffff','#00bfd2','#0c4e9d']
+
+// Original design-system signs, in their authored orientation. Only the cap
+// and the cast shadow sit behind the artwork. Never mirror the actual sign.
+const ornamentLayout=[
+ [137,91,129,1], [274,79,139,0], [410,92,125,2],
+ [78,181,122,0], [211,176,139,2], [349,177,142,1], [476,181,123,0],
+ [136,261,148,1], [279,262,151,0], [422,261,148,2]
 ];
-const snowMark='<path d="M0 -9V9M-8 -4.5L8 4.5M-8 4.5L8 -4.5M-3 -7L0 -4L3 -7M-3 7L0 4L3 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
-const ringDesigns=[
- '<circle r="33" fill="none" stroke="white" stroke-width="1.6" stroke-dasharray="1 6"/>',
- '<path d="M-55 16Q-23 -4 0 20T56 24M-54 24Q-23 4 0 28T56 32" stroke="#ffe46f" stroke-width="4" fill="none"/>',
- '<circle r="34" fill="none" stroke="#fff9c6" stroke-width="7" stroke-dasharray="2 7"/>',
- '<path d="M-51 -6L-32 6L-15 -4L0 7L15 -4L32 6L51 -6M-49 14L-32 25L-15 15L0 26L15 15L32 25L49 14" stroke="#fff9da" stroke-width="4" fill="none"/>',
- '<g color="white"><g transform="translate(-29 2)">'+snowMark+'</g><g transform="translate(9 30)">'+snowMark+'</g></g>',
- '<circle r="32" fill="none" stroke="#fffde1" stroke-width="3"/><circle r="41" fill="none" stroke="#d17807" stroke-width="3"/>',
- '<path d="M-39 -44L50 44M-60 -34L23 49M-54 -3L-9 47M-14 -47L56 21M15 -44L55 -4" stroke="white" stroke-width="6" fill="none"/>',
- '<g color="#2169bd"><g transform="translate(2 31)">'+snowMark+'</g><g transform="translate(-30 -3)">'+snowMark+'</g><g transform="translate(12 -30)">'+snowMark+'</g></g>',
- '<circle r="29" fill="none" stroke="#fffedb" stroke-width="6" stroke-dasharray="8 8"/><circle r="40" fill="none" stroke="#fff19c" stroke-width="2"/>',
- '<path fill="#fffbbb" d="M-34 -11L-30 -3L-22 0L-30 3L-34 11L-38 3L-45 0L-38 -3ZM2 19L5 28L15 32L5 35L2 44L-2 35L-11 32L-2 28Z"/>'
-];
-const places=[[137,94,129,-17],[274,78,139,7],[410,97,125,18],[78,185,122,-28],[211,178,142,-6],[350,184,147,10],[476,183,123,24],[136,265,151,-17],[279,265,155,0],[422,267,150,15]];
 const svgDefs=document.querySelector('.icons defs');
 function prepGifts(){
  const markup=`
  <linearGradient id="glint" x1="0%" y1="0%" x2="95%" y2="10%"><stop stop-color="#b4651c"/><stop offset=".18" stop-color="#ffdc73"/><stop offset=".33" stop-color="#fffdd5"/><stop offset=".54" stop-color="#f6ad2a"/><stop offset=".87" stop-color="#ffe889"/><stop offset="1" stop-color="#be6112"/></linearGradient>
  <linearGradient id="ribbon" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffd151"/><stop offset=".35" stop-color="#fff4b8"/><stop offset=".86" stop-color="#e7951d"/><stop offset="1" stop-color="#8c3306"/></linearGradient>
  <linearGradient id="berry"><stop stop-color="#830a30"/><stop offset=".15" stop-color="#d41138"/><stop offset=".5" stop-color="#f22c49"/><stop offset=".88" stop-color="#b00b2d"/><stop offset="1" stop-color="#6b0724"/></linearGradient>
- <radialGradient id="glass" cx="47%" cy="37%" r="62%"><stop stop-color="white" stop-opacity=".46"/><stop offset=".56" stop-color="white" stop-opacity="0"/><stop offset=".87" stop-color="#140823" stop-opacity=".36"/><stop offset=".96" stop-color="#fff4a8" stop-opacity=".55"/><stop offset="1" stop-color="#3b1222" stop-opacity=".6"/></radialGradient>
- <mask id="cut" x="-50" y="-50" width="100" height="100" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type:alpha"><image x="-50" y="-50" width="100" height="100" href="mark2.png"/></mask>
  <g id="ballcap"><ellipse cx="0" cy="-60" rx="6" ry="9" stroke="#ffe999" fill="none" stroke-width="2.7"/><rect x="-10" y="-57" width="20" height="11" rx="2.8" fill="url(#glint)" stroke="#874917" stroke-width="1"/><path d="M-10 -52H10" stroke="#fff4a9" stroke-width="1.7"/></g>
  <g id="boxbase"><path d="M18 281L68 214H493L542 281V331H18Z" fill="#6d0827" stroke="#ffbf5d" stroke-width="7"/></g>
  <g id="boxfront" stroke-linejoin="round"><path d="M28 306L534 306L515 450Q277 484 46 450Z" fill="url(#berry)" stroke="#5d1230" stroke-width="5"/>
@@ -192,10 +177,12 @@ function prepGifts(){
  <rect x="259" y="316" width="43" height="35" rx="12" fill="url(#glint)" stroke="#96360f" stroke-width="3"/></g>
  `;
  svgDefs.insertAdjacentHTML('beforeend',markup);
- metalColors.forEach(([ice,base,dark],i)=>{
-  const material=[0,4].includes(i)?'<image x="-50" y="-50" width="100" height="100" href="'+(i===0?'mark0.png':'mark1.png')+'"/>':'<circle r="50" fill="url(#tone'+i+')"/>';
-  svgDefs.insertAdjacentHTML('beforeend','<radialGradient id="tone'+i+'" cx="32%" cy="22%" r="77%"><stop stop-color="'+ice+'"/><stop offset=".45" stop-color="'+base+'"/><stop offset="1" stop-color="'+dark+'"/></radialGradient>'+
-  '<g id="orn-'+i+'"><use href="#ballcap"/><g transform="translate(1 4)" mask="url(#cut)"><circle r="50" fill="'+dark+'"/></g><g mask="url(#cut)">'+material+'<g opacity=".87">'+ringDesigns[i]+'</g><circle r="50" fill="url(#glass)"/><circle cy="1" r="11.9" fill="none" stroke="'+dark+'" stroke-width="4"/><path d="M-36 -16Q-29 -33 -11 -37" stroke="#fff" stroke-opacity=".86" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="-16" cy="-28" r="3" fill="#fff"/><path d="M12 0H50" stroke="'+dark+'" stroke-width="1.7"/><path d="M12 1H50" stroke="white" stroke-width=".75" opacity=".8"/></g></g>');
+
+ ['mark0.png','mark1.png','mark2.png'].forEach((src,i)=>{
+  const ornament=svgNode('g',{id:'orn-'+i});
+  ornament.append(svgNode('use',{href:'#ballcap'}));
+  ornament.append(svgNode('image',{x:-50,y:-50,width:100,height:100,href:src}));
+  svgDefs.append(ornament)
  })
 }
 function addGift(actor,id,side,loot){
@@ -214,11 +201,13 @@ function addGift(actor,id,side,loot){
  }
  root.append(use('boxbase'));
  if(!loot){
-  places.forEach(([x,y,d,rotation],j)=>{
-   const holder=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+rotation+') scale('+d/100+')'});
-   const gem=use('orn-'+((j+side*3+(isOriginal?0:id))%10));
-   gem.setAttribute('class','ornament');holder.append(gem);root.append(holder);
-  })
+  for(const [x,y,diameter,variant] of ornamentLayout){
+   const holder=svgNode('g',{transform:'translate('+(side?560-x:x)+' '+y+') scale('+diameter/100+')'});
+   const gem=use('orn-'+variant);
+   gem.setAttribute('class','ornament');
+   gem.style.filter='drop-shadow(0 3px 0 #03102b57) drop-shadow(0 4px 3px #10072c5c)';
+   holder.append(gem);root.append(holder)
+  }
  }else{
    const items=Array(loot.qty).fill(loot.type);
    const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]],
@@ -811,7 +800,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=snow15#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=signs16#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
