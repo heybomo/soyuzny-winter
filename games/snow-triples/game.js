@@ -352,7 +352,9 @@ function renderRank(){
  $('rank').setAttribute('aria-label','Прокачка. Уровень '+l+'. '+winter.xp+' опыта. '+quest.title);
  $('rank').title=quest.title+' · '+quest.value+' из '+quest.target;
  $('magicCount').textContent=spins;
- $('magic').setAttribute('aria-label','Магия скобок. Зарядов '+spins);
+ $('magic').setAttribute('aria-label','Магия скобок. Зарядов '+spins+' из '+maxMagic()+'. Открыть описание заклинаний');
+ $('magic').setAttribute('aria-live','polite');
+ $('magic').title='Заряды магии · '+spins+' из '+maxMagic()+'. Нажмите, чтобы посмотреть заклинания';
  $('magic').classList.toggle('out',!spins);
 }
 let newToy=false;
@@ -529,10 +531,7 @@ function rotors(){
   const target=!!aiming&&canAim(i);
   el[i].classList.toggle('available',target);describe(i)
  }
- const r=$('rotate');
- r.hidden=!aiming&&!magnet;$('magic').hidden=!r.hidden;
- r.textContent=magnet?'Выбрать пару · Отмена':'Столбец ×2 · Отмена';
- r.onclick=clearTarget;
+ renderSpellBar(turnable);
  if(aiming||magnet){
   $('hint').disabled=true;
   $('tip').textContent=magnet?'Выберите любого героя':status==='У этой пары уже есть ×2'?status:'Усильте до трёх кубиков'
@@ -550,23 +549,59 @@ function clearTarget(){
  aiming=null;magnet=false;status='';updateHUD();note('Выбор отменён. Заряд сохранён.')
 }
 function useMagic(){
- spins--;achieve('magic');persist();
+ spins--;achieve('magic');persist();bump($('magicCount'));
 }
 function cancelRisk(){
  const was=riskLeft>0;riskLeft=0;
  return was
 }
-function openMagic(group=null){
- if(!el.length||locked||screen||tradeOpen||videoOpen||state==='done'||!step())return;
- if(magnet||aiming){clearTarget();return}
- magicSource=group||brackets.find(z=>!z.vertical&&canMoveRow(z)&&z.indices.length<3)||brackets.find(z=>!z.vertical&&canMoveRow(z))||brackets.find(z=>!z.vertical);
- const turns=el.some((_,i)=>canAim(i));
- const options=[
+function defaultRow(){
+ return brackets.find(z=>!z.vertical&&canMoveRow(z)&&z.indices.length<3)||brackets.find(z=>!z.vertical&&canMoveRow(z))||brackets.find(z=>!z.vertical)
+}
+function spellOptions(turns=el.some((_,i)=>canAim(i))){
+ return [
   ['Поворот',turns?'До трёх кубиков по вертикали получат ×2.':'Все оставшиеся пары усилены.',turns],
   ['Сияние','Откройте до '+(4+winter.sight)+' кубиков на 1,8 с. Серия сохранится.',true],
   ['Магнит',selected.length?'Притяните пару к выбранному герою.':'Выберите один кубик. Второй прилетит сам.',true],
   ['Риск',riskUsed?(riskWon?'Вы забрали по порции каждого ингредиента!':riskLeft?'Ставка уже сделана.':'В этом раунде попытка использована.'):hits>6?'Нужно минимум две пары на поле.':'Две пары подряд без ошибки дадут все 8 ингредиентов.',!riskUsed&&hits<=6]
  ];
+}
+const quickSpells=[...document.querySelectorAll('#instruction [data-spell]')];
+function renderSpellBar(turnable){
+ const blocked=locked||state==='done'||state==='celebrating';
+ const options=spellOptions(turnable);
+ quickSpells.forEach((b,i)=>{
+  const [name,desc,ok]=options[i];
+  const chosen=i===0&&!!aiming||i===2&&magnet;
+  const glowing=i===1&&field.classList.contains('aurora');
+  const label=chosen?'Отмена':name;
+  if(b.lastElementChild.textContent!==label)b.lastElementChild.textContent=label;
+  b.disabled=blocked||!spins||!ok||glowing;
+  b.classList.toggle('casting',chosen||glowing||i===3&&riskLeft>0);
+  if(i===0||i===2)b.setAttribute('aria-pressed',String(chosen));
+  const help=chosen?'Выберите кубик или нажмите ещё раз для отмены.':!spins?'Заряды восстановятся в новом раунде.':desc;
+  b.title=name+' ('+(i+1)+') · '+help+(spins&&ok&&!chosen?' Цена — 1 заряд.':'');
+  b.setAttribute('aria-label',(chosen?'Отмена · ':'')+name+'. '+help)
+ });
+ $('shiftQuick').disabled=blocked;
+}
+function quickSpell(i){
+ if(!el.length||locked||screen||tradeOpen||videoOpen||state==='done'||state==='celebrating'||!step())return;
+ if(i===4){previewShift(defaultRow());return}
+ const b=quickSpells[i];if(!b||b.disabled)return;
+ if(i===0&&aiming||i===2&&magnet){clearTarget();return}
+ aiming=null;magnet=false;highlightLane(null);
+ magicSource=defaultRow();
+ castSpell(i,true)
+}
+function openMagic(group=null){
+ if(!el.length||locked||screen||tradeOpen||videoOpen||state==='done'||!step())return;
+ if(magnet||aiming){
+  clearTarget();
+  if(group)return
+ }
+ magicSource=group||defaultRow();
+ const options=spellOptions();
  const list=options.map(([name,desc,ok],i)=>'<button class="spellcard" data-cast="'+i+'" '+(spins&&ok?'':'disabled')+'>'+boostArt(i)+'<b>'+name+'</b><small>'+desc+'</small></button>').join('');
  sheet('magic','Магия скобок','snow',
    '<div class="charges">'+Array.from({length:maxMagic()},(_,i)=>'<i class="'+(i<spins?'lit':'')+'">✦</i>').join('')+'<b>'+spins+' / '+maxMagic()+'</b></div>'+
@@ -678,7 +713,7 @@ function previewShift(group,rightSide=false,delta=0){
   z.parts.forEach(b=>b.classList.remove('paid','spring','turning'));
   realignColumns();
   el.forEach((b,i)=>b.classList.toggle('double',live(i)&&brackets.some(v=>v.indices.includes(i))));
-  bag[k]--;persist();hide();
+  bag[k]--;aiming=null;magnet=false;persist();hide();
   status='Скобки сдвинуты · −1 '+(k==='d'?'драник':'пирожное');
   note(status);updateHUD();sfx('stage');
   if(!reduced.matches){
@@ -712,9 +747,9 @@ function realignColumns(){
  }
 }
 
-function castSpell(n){
- if(screen!=='magic'||!spins||locked)return;
- hide();
+function castSpell(n,direct=false){
+ if((direct?!!screen:screen!=='magic')||!spins||locked||!spellOptions()[n]?.[2])return;
+ if(!direct)hide();
  if(!step())return;
  if(n===0){
   if(!el.some((_,i)=>canAim(i)))return;
@@ -1180,7 +1215,7 @@ function show(which){
  if(which==='help'){
    sheet('help','Как играть','snow','<div class="examples"><canvas></canvas><canvas></canvas></div>'+
    '<p>Найдите <b>8 пар</b>'+(timed?' за '+totalSeconds()+' с':'')+'. Первый кубик через секунду закроется. Галочка сохранит выбор.</p>'+
-   '<p><b>За пару — 2 порции</b>, в голубых скобках — 4. Даже если светятся оба кубика, ×2 действует один раз. Каждая вторая пара подряд даёт ещё один ингредиент.</p><p>Сдвиньте скобку пальцем или нажмите <b>«Магия» → «Сдвинуть скобки»</b>. За один драник или одно пирожное можно выделить от одного до трёх кубиков в ряду.</p><p> Поворот усиливает столбец, сияние показывает кубики, магнит собирает пару. «Риск» награждает за две пары подряд.</p><p>Выполняйте задание и заказы на ярмарке. Нажмите <b>«Ур.»</b>, чтобы прокачать навыки за угощения.</p>'+
+   '<p><b>За пару — 2 порции</b>, в голубых скобках — 4. Даже если светятся оба кубика, ×2 действует один раз. Каждая вторая пара подряд даёт ещё один ингредиент.</p><p>Перетащите скобку или нажмите <b>«Сдвиг»</b>. За один драник или одно пирожное можно выделить от одного до трёх кубиков в ряду.</p><p>Кнопки над полем и клавиши <b>1–4</b> включают заклинания. Поворот усиливает столбец, сияние показывает кубики, магнит собирает пару. «Риск» награждает за две пары подряд.</p><p>Кнопка «Заряды» открывает подсказки по магии. Повторное нажатие на «Поворот» или «Магнит» отменяет выбор цели. Клавиша <b>5</b> открывает сдвиг.</p><p>Выполняйте задание и заказы на ярмарке. Нажмите <b>«Ур.»</b>, чтобы прокачать навыки за угощения.</p>'+
    '<p>Нажмите <b>«Кухня»</b> в центре. Смешайте две пары ингредиентов. Из двух заготовок получатся три драника или три пирожных. Золотая зона добавит ещё одно угощение каждого вида раз за раунд. Остатки сохраняются.</p><div class="producers">'+ingredient.map((s,i)=>'<span>'+produce(i)+'<b>'+sellers[i]+'</b>'+s+'</span>').join('')+'</div>'+
    '<p>Первая подсказка бесплатная, следующие стоят по дранику. Пирожное даёт ещё 8 секунд один раз за игру. На паузе можно отключить таймер.</p>');
    body.querySelectorAll('canvas').forEach(c=>copyPhoto(0,c));
@@ -1233,6 +1268,8 @@ $('extra').addEventListener('click',()=>{
 $('trade').addEventListener('click',trade);
 $('rank').addEventListener('click',()=>workshop());
 $('magic').addEventListener('click',()=>openMagic());
+quickSpells.forEach((b,i)=>b.addEventListener('click',()=>quickSpell(i)));
+$('shiftQuick').addEventListener('click',()=>quickSpell(4));
 $('clips').addEventListener('click',collection);
 $('stash').addEventListener('click',()=>kitchen());
 $('sound').addEventListener('click',()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();if(sound)sfx('tap',2);else audio.mute()});
@@ -1246,6 +1283,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||tradeOpen||screen||!el.length||e.repeat)return;
+ if(/^[1-5]$/.test(e.key)&&!e.shiftKey){e.preventDefault();quickSpell(Number(e.key)-1);return}
  if(e.key==='Escape'&&(aiming||magnet)){e.preventDefault();clearTarget();return}
  if(e.key==='Escape'||e.code==='KeyP'){e.preventDefault();show('pause');return}
  if(tradeOpen)return;

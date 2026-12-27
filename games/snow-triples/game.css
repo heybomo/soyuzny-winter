@@ -1,5 +1,5 @@
 @font-face{font-family:Snow;src:url('nunito.ttf') format('truetype');font-style:normal;font-weight:200 1000;font-display:swap}
-:root{color-scheme:dark;--ff:Snow,"Trebuchet MS",Arial,sans-serif;--ice:#baeaff;--gold:#ffdf72;--board:max(300px,min(36.7vw,calc(79svh - 147px),564px))}
+:root{color-scheme:dark;--ff:Snow,"Trebuchet MS",Arial,sans-serif;--ice:#baeaff;--gold:#ffdf72;--board:max(300px,min(36.7vw,calc(76svh - 130px),564px))}
 *{box-sizing:border-box}
 html{min-height:100%;background:#081949}
 body{margin:0;min-height:100vh;min-height:100svh;width:100%;font:800 16px/1.26 var(--ff);color:#fff;-webkit-tap-highlight-color:transparent;overflow-x:hidden;user-select:none;-webkit-user-select:none;isolation:isolate}
@@ -111,7 +111,7 @@ h2{font-size:clamp(28px,4vw,37px)}
  #modalBody .scoreTotal{font-size:40px}.primary,.secondary{min-height:44px}
 }
 
-@media(max-aspect-ratio:7/5) and (min-aspect-ratio:4/5){:root{--board:min(43vw,calc(79svh - 147px),570px)}body{background:linear-gradient(#07134b,#2251ab)}}
+@media(max-aspect-ratio:7/5) and (min-aspect-ratio:4/5){:root{--board:min(43vw,calc(76svh - 130px),570px)}body{background:linear-gradient(#07134b,#2251ab)}}
 @media(max-aspect-ratio:4/5){
  :root{--board:min(89vw,calc(75svh - 267px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),545px)}
  body{background:linear-gradient(#061443 0%,#0a1e5d 32%,#0d2f7b 74%,#0c2871)}
@@ -153,7 +153,7 @@ h2{font-size:clamp(28px,4vw,37px)}
 }
 @media (min-aspect-ratio:4/5) and (max-aspect-ratio:6/5) and (min-height:641px){
  .brand img{width:17vw}header{padding:2.5vw 3vw}.round{width:4.6vw}nav{gap:6px}
- h1{font-size:min(5.1vw,56px)}:root{--board:min(44vw,calc(79svh - 147px),560px)}
+ h1{font-size:min(5.1vw,56px)}:root{--board:min(44vw,calc(76svh - 130px),560px)}
 }
 @media(max-width:350px){.brand img{width:110px}.round{width:35px}.hint svg{display:none}.hint{padding:0 2px;gap:4px}#instruction{font-size:14px}}
 @media(max-height:440px) and (min-aspect-ratio:4/5){.modalContent{padding:12px 19px}.badge{display:none}.modalContent h2{font-size:24px;padding-right:24px}#modalBody{font-size:14px;line-height:1.21}#modalBody p{margin:4px 0}.buttons{gap:8px}.primary,.secondary{min-height:39px;font-size:15px}#modalBody .scoreTotal{font-size:30px}}
@@ -398,8 +398,6 @@ h2{font-size:clamp(28px,4vw,37px)}
 .myfood>span{position:relative}
 .flight,.sugar{display:block;position:fixed;pointer-events:none;z-index:18;line-height:1;font-size:clamp(14px,calc(var(--board)*.046),23px);filter:drop-shadow(0 0 5px #ffe98888)}
 .sugar{position:absolute;width:13px;height:13px;top:16px;left:calc(50% - 6px);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0% 50%,36% 36%)}
-#rotate{color:#a7ffff;line-height:inherit;font-weight:900;border-radius:20px;padding:0 10px;background:#063882;text-shadow:0 2px 3px #001541;box-shadow:0 0 0 1px #5feaff90,0 0 13px #47fdff4f}
-#rotate:hover{color:white;background:#0664a8}
 .bracket.spring{cursor:pointer;opacity:1;background:radial-gradient(ellipse,#0869a5,#052961);box-shadow:inset 0 0 0 1.5px #4ccaffbb,inset 0 0 10px #41fdef44}
 .bracket.spring svg{height:60%;left:0;width:36%}
 .bracket.spring.after svg{right:0;left:auto}
@@ -416,7 +414,7 @@ h2{font-size:clamp(28px,4vw,37px)}
 .arch.north{top:-3%}.arch.south{bottom:0;rotate:180deg}
 #board .tile.vertical .back:after{z-index:5}
 #board .tile .tick{z-index:6}
-@media(max-width:365px){.recipes>section>div{font-size:12px}.recipes>section>div>span{gap:2px}.recipes>section{padding-inline:6px}#rotate{font-size:13px}}
+@media(max-width:365px){.recipes>section>div{font-size:12px}.recipes>section>div>span{gap:2px}.recipes>section{padding-inline:6px}}
 @media(max-height:700px){#modal:has(.recipes) .modalContent{padding-block:14px}.recipes>section{padding-block:6px;margin-block:7px}.myfood .dish{height:34px;width:34px}#modal:has(.recipes) .buttons{gap:8px}#modal:has(.recipes) #modalBody p{margin-block:8px}}
 
 /* A mint caustic at the rim, gold motes and a highly legible reward coin. */

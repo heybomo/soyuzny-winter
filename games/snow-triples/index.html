@@ -9,11 +9,11 @@
 <meta name="description" content="Новогодняя игра телеканала «Союзный». Найдите восемь пар, удвойте ингредиенты в скобках и приготовьте угощения.">
 <title>Снежные пары — СОЮЗНЫЙ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230064ce'/%3E%3Cpath d='M32 6v52M9 19l46 26M9 45l46-26M24 13l8 7 8-7M24 51l8-7 8 7' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=kitchen9">
-<link rel="stylesheet" href="exchange.css?v=kitchen9">
-<link rel="stylesheet" href="videos.css?v=kitchen9">
-<link rel="stylesheet" href="winter.css?v=kitchen9">
-<link rel="stylesheet" href="pantry.css?v=kitchen9">
+<link rel="stylesheet" href="game.css?v=spells10">
+<link rel="stylesheet" href="exchange.css?v=spells10">
+<link rel="stylesheet" href="videos.css?v=spells10">
+<link rel="stylesheet" href="winter.css?v=spells10">
+<link rel="stylesheet" href="pantry.css?v=spells10">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -59,7 +59,19 @@
 <main>
  <div class="headline">
    <h1>Снежные <span>пары</span></h1>
-   <div id="instruction"><button id="rank"><span id="ranknum">Ур. 1</span><i><em id="rankfill"></em></i></button><button id="magic"><span class="spellstack"><i aria-hidden="true" class="spell-art sp0"></i><i aria-hidden="true" class="spell-art sp1"></i><i aria-hidden="true" class="spell-art sp2"></i><i aria-hidden="true" class="spell-art sp3"></i></span><span>Магия</span><b id="magicCount">2</b></button><button hidden id="rotate"></button></div>
+   <div id="instruction" role="group" aria-label="Уровень и магия скобок">
+    <button id="rank"><span id="ranknum">Ур. 1</span><i><em id="rankfill"></em></i></button>
+    <button id="magic" aria-haspopup="dialog"><b id="magicCount">2</b><span>Заряды</span></button>
+    <button class="quickspell" data-spell="0" aria-keyshortcuts="1"><i class="spell-art sp0" aria-hidden="true"></i><span>Поворот</span></button>
+    <button class="quickspell" data-spell="1" aria-keyshortcuts="2"><i class="spell-art sp1" aria-hidden="true"></i><span>Сияние</span></button>
+    <button class="quickspell" data-spell="2" aria-keyshortcuts="3"><i class="spell-art sp2" aria-hidden="true"></i><span>Магнит</span></button>
+    <button class="quickspell" data-spell="3" aria-keyshortcuts="4"><i class="spell-art sp3" aria-hidden="true"></i><span>Риск</span></button>
+    <button class="quickspell" id="shiftQuick" aria-haspopup="dialog" aria-keyshortcuts="5" aria-label="Сдвинуть скобки за 1 драник или 1 пирожное" title="Сдвинуть скобки · 1 драник или 1 пирожное (5)">
+     <svg viewBox="0 0 54 34" aria-hidden="true"><path class="frostarm" d="M17 2H10Q-1 17 10 32H17Q6 17 17 2ZM37 2H44Q55 17 44 32H37Q48 17 37 2Z"/><path d="M16 17H38M23 10L16 17L23 24M31 10L38 17L31 24" stroke="#ffe176" stroke-width="4"/></svg>
+     <span>Сдвиг</span>
+     <i class="shift-price" aria-hidden="true">1<i class="dish food-d"></i><i class="dish food-c"></i></i>
+    </button>
+   </div>
  </div>
  <div class="arena">
   <div class="stats" aria-label="Результаты">
@@ -89,10 +101,10 @@
  </div>
 </dialog>
 <noscript>Для игры включите JavaScript в браузере.</noscript>
-<script src="sound.js?v=kitchen9"></script>
-<script src="peerjs.min.js?v=kitchen9"></script>
-<script src="network.js?v=kitchen9"></script>
-<script src="exchange.js?v=kitchen9"></script>
-<script src="videos.js?v=kitchen9"></script>
-<script src="game.js?v=kitchen9"></script>
+<script src="sound.js?v=spells10"></script>
+<script src="peerjs.min.js?v=spells10"></script>
+<script src="network.js?v=spells10"></script>
+<script src="exchange.js?v=spells10"></script>
+<script src="videos.js?v=spells10"></script>
+<script src="game.js?v=spells10"></script>
 </body></html>
