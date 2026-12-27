@@ -3,22 +3,25 @@
   'use strict';
   const storage = 'soyuzny.ny.v1.profile';
   const roster = new Map([[0,'Медведь'],[1,'Зубр'],[8,'Аист'],[9,'Лиса'],[10,'Заяц'],[11,'Манул'],[12,'Снежный барс'],[13,'Амурский тигр']]);
-  const item = {d:'драник', c:'пирожное',p0:'картофель',p1:'лук',p2:'печенье',p3:'какао'};
+  const item = {d:'драник',c:'пирожное',p0:'картофель',p1:'лук',p2:'печенье',p3:'какао',
+    p4:'яйцо',p5:'мука',p6:'молоко',p7:'сливочное масло'};
+  const resources=Object.keys(item).filter(k=>k.startsWith('p'));
+  const shortName=k=>k==='p7'?'масло':item[k];
   const opposite = k => k === 'd' ? 'c' : 'd';
-  // A dish takes two raw units. Repeated deals never increase that value.
-  // A special order can increase it once per stall and four times per victory cycle.
+  // Only limited orders can turn dishes back into ingredients or grow a dish balance.
+  // Repeat exchanges consume two raw units per ingredient. The 1:1 dish swap gives no XP.
   const limit=4;
   const stalls=[
-    {key:'manul',face:11,label:'Манул',order:['c','d',2,4]},
-    {key:'bear',face:0,label:'Медведь',trade:['p0','p1'],cook:['p0','d'],order:['p2','c',1,2]},
-    {key:'bison',face:1,label:'Зубр',trade:['p1','p0'],cook:['p1','d'],order:['d','c',2,4]},
-    {key:'stork',face:8,label:'Аист',trade:['p2','p3'],cook:['p2','c'],order:['p1','d',1,2]},
-    {key:'fox',face:9,label:'Лиса',trade:['p3','p2'],cook:['p3','c'],order:['p0','d',1,2]},
-    {key:'hare',face:10,label:'Заяц',trade:['p0','p2'],cook:['p1','c'],order:['p3','c',1,2]},
-    {key:'leopard',face:12,label:'Барс',trade:['p2','p0'],cook:['p3','d'],order:['d','p2',3,3]},
-    {key:'tiger',face:13,label:'Тигр',trade:['p3','p1'],cook:['p2','d'],order:['c','p1',3,3]}
+    {key:'manul',face:11,label:'Манул',sells:'p3',order:['c','d',2,4]},
+    {key:'bear',face:0,label:'Медведь',sells:'p2',cook:['p0','d'],order:['p2','c',1,2]},
+    {key:'bison',face:1,label:'Зубр',sells:'p0',cook:['p1','d'],order:['d','c',2,4]},
+    {key:'stork',face:8,label:'Аист',sells:'p1',cook:['p2','c'],order:['p1','d',1,2]},
+    {key:'fox',face:9,label:'Лиса',sells:'p6',cook:['p3','c'],order:['p0','d',1,2]},
+    {key:'hare',face:10,label:'Заяц',sells:'p4',cook:['p1','c'],order:['p3','c',1,2]},
+    {key:'leopard',face:12,label:'Барс',sells:'p5',cook:['p3','d'],order:['d','p2',3,3]},
+    {key:'tiger',face:13,label:'Тигр',sells:'p7',cook:['p2','d'],order:['c','p1',3,3]}
   ];
-  let stall=stalls[0];
+  let stall=stalls[0], payment='';
   const count=(b,k)=>k[0]==='p'?b.i[Number(k[1])]:b[k];
   const icon=k=>k[0]==='p'?'<i aria-hidden="true" class="produce '+k+'"></i>':'<i aria-hidden="true" class="ex-food" data-kind="'+k+'"></i>';
   const limitOrder=(shop)=>{
@@ -29,11 +32,11 @@
     return {id,cost:{[from]:price},reward:{[to]:1},xp:0,limited:false};
   }
   function offers(b) {
-    const list=[limitOrder(stall)];
-    if(stall.trade){
-      list.push(repeat(stall.key+'-trade',...stall.trade,2));
-      list.push(repeat(stall.key+'-cook',...stall.cook,b.discount?2:3));
-    }
+    // Pick a surplus once per visit, never silently change payment after a purchase.
+    if(!resources.includes(payment)||payment===stall.sells)
+      payment=resources.filter(k=>k!==stall.sells).sort((a,z)=>count(b,z)-count(b,a))[0];
+    const list=[repeat(stall.key+'-trade',payment,stall.sells,2),limitOrder(stall)];
+    if(stall.cook)list.push(repeat(stall.key+'-cook',...stall.cook,b.discount?2:3));
     return list;
   }
   const clean = text => Array.from(String(text || '').replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').replace(/ +/g,' ').trim()).slice(0,22).join('');
@@ -71,7 +74,7 @@
     '<div id="ex-join" class="ex-row"><input aria-label="Код или ссылка друга" class="ex-flex" id="ex-input" placeholder="Код или ссылка друга" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="2048"><button class="ex-outline" id="ex-connect">Войти</button></div>',
     '<button id="ex-more" class="ex-text" hidden>Подключить ещё игрока</button></div></div>',
     '<div id="ex-deal" class="ex-block"><div class="ex-row ex-partner"><span id="ex-other" class="ex-face"></span>',
-    '<div class="ex-flex"><strong id="ex-other-name"></strong><small id="ex-other-detail"></small></div><span class="ex-label" id="ex-tag"></span></div>',
+    '<div class="ex-flex"><div><strong id="ex-other-name"></strong><small id="ex-sells" hidden></small></div><small id="ex-other-detail"></small></div><span class="ex-label" id="ex-tag"></span></div>',
     '<select aria-label="Выберите игрока" id="ex-players" hidden></select>',
     '<div id="ex-pair"><div><span class="ex-caption">Отдаёте</span><i class="ex-food" id="ex-from-icon"></i><strong id="ex-from"></strong></div>',
     '<button id="ex-flip" class="ex-round" title="Поменять местами" aria-label="Поменять угощения местами"><svg viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></svg></button>',
@@ -96,8 +99,8 @@
     visible('message',!!text);
   }
   function makeStalls() {
-    for(let i=0;i<4;i++){
-      const k='p'+i,entry=document.createElement('span');
+    for(const k of resources){
+      const entry=document.createElement('span');
       entry.title=item[k];
       entry.innerHTML=icon(k)+'<b id="ex-'+k+'"></b>';
       $('pantry').append(entry);
@@ -105,8 +108,9 @@
     for(const shop of stalls){
       const button=document.createElement('button');
       button.dataset.stall=shop.key;
-      button.title=roster.get(shop.face)+' · Бот';
-      button.innerHTML='<span class="ex-face"></span><strong>'+shop.label+'</strong><span class="ex-bot-name">Бот</span>';
+      button.dataset.sells=shop.sells;
+      button.title=roster.get(shop.face)+' · Бот · '+item[shop.sells];
+      button.innerHTML='<span class="ex-face"></span><span class="ex-goods">'+icon(shop.sells)+'</span><strong>'+shop.label+'</strong><span class="ex-bot-name">Бот</span><span class="ex-specialty">'+shortName(shop.sells)+'</span>';
       $('stalls').append(button);
     }
   }
@@ -118,8 +122,7 @@
     return missing>0?'Нужно ещё '+missing:'';
   }
   function drawMarket(b) {
-    for(let i=0;i<4;i++){
-      const k='p'+i;
+    for(const k of resources){
       title(k,String(count(b,k)));
       $(k).parentNode.setAttribute('aria-label',item[k]+' '+count(b,k));
     }
@@ -132,6 +135,7 @@
       n.classList.toggle('ex-order-done',status==='Выполнен');
     }
     title('other-detail','Заказы '+b.used.length+' / '+limit);
+    title('sells','В продаже — '+item[stall.sells]);
     const rows=offers(b);
     if(!$('offers').firstChild || $('offers').dataset.shop!==stall.key) {
       $('offers').dataset.shop=stall.key;
@@ -146,9 +150,20 @@
       const row=$('offers').children[i];
       const [k,amount]=Object.entries(order.cost)[0], [reward,units]=Object.entries(order.reward)[0];
       const lack=orderStatus(order,b);
-      const field=(id,n)=>'<span>'+icon(id)+'<b>×'+n+'</b></span><small>'+item[id]+'</small>';
+      const field=(id,n)=>'<span>'+icon(id)+'<b>×'+n+'</b></span><small>'+shortName(id)+'</small>';
       const arrow=row.firstElementChild;
-      arrow.firstElementChild.innerHTML=field(k,amount);
+      if(order.id.endsWith('-trade')){
+        const left=arrow.firstElementChild;
+        if(!left.querySelector('select')){
+          left.className='ex-choose';
+          left.innerHTML='<div></div><select id="ex-source" aria-label="Чем заплатить за ингредиент"></select>';
+        }
+        left.firstElementChild.innerHTML=field(k,amount);
+        const select=left.lastElementChild;
+        select.replaceChildren(...resources.filter(id=>id!==stall.sells).map(id=>
+          new Option(item[id]+' · в запасе '+count(b,id),id)));
+        select.value=k;
+      }else arrow.firstElementChild.innerHTML=field(k,amount);
       arrow.lastElementChild.innerHTML=field(reward,units);
       const button=row.lastElementChild;
       button.dataset.offer=order.id;
@@ -163,7 +178,7 @@
     const empty=!(b.c||b.d||b.i.some(Boolean));
     const text=empty?'Соберите пары в игре, чтобы получить ингредиенты.':
       b.used.length>=limit?'Все четыре заказа выполнены. Новые появятся после победы.':
-      'Зелёный огонёк отмечает доступный заказ. После победы заказы обновятся.';
+      'Выберите, что отдать, нажав на продукт со стрелкой. Заказы с XP обновятся после победы.';
     title('reason',text);visible('reason',true);
   }
   function makeDeal(id) {
@@ -195,7 +210,7 @@
     title('level',' · Уровень '+market.level);
     dialog.classList.toggle('ex-market',!online&&!draft);
     title('heading',draft?'Профиль игрока':online?'Обмен с игроком':'Зимняя ярмарка');
-    for(const id of ['pantry','stalls','offers'])visible(id,!online);
+    for(const id of ['pantry','stalls','offers','sells'])visible(id,!online);
     visible('pair',online || stall.key==='manul');
     visible('commands',online || stall.key==='manul');
     title('d',String(b.d));title('c',String(b.c));
@@ -372,6 +387,7 @@
       if(!node || node.disabled)return;
       if(node.dataset.stall && !isOnline && !s.pending){
         stall=stalls.find(shop=>shop.key===node.dataset.stall);
+        payment='';
         message();render();
         $('offers').scrollIntoView({block:'nearest'});
         return;
@@ -394,6 +410,10 @@
       title('enable',$('invite').value.trim()?'Подключиться к игроку':'Включить обмен онлайн');
     });
     $('profile').addEventListener('submit',e=>{e.preventDefault();save();});
+    $('offers').addEventListener('change',e=>{
+      if(e.target.id!=='ex-source'||isOnline||s.pending||draft)return;
+      payment=e.target.value;message();render();
+    });
     $('players').addEventListener('change',()=>{target=$('players').value;message();render();});
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
     dialog.addEventListener('close',()=>{
@@ -413,7 +433,7 @@
     if(s.pending || invitation)isOnline=true;
     if(invitation){invitation=false;api.notify?.(s.pending?.incoming?1:0);}
     const b=api.balance();
-    stall=stalls[0];
+    stall=stalls[0];payment='';
     give=b.d || !b.c?'d':'c';
     draft=null;
     for(const btn of $('faces').children)portrait(btn,+btn.dataset.pick);

@@ -199,12 +199,14 @@ function addGift(actor,id,side,loot){
   })
  }else{
    const items=Array(loot.qty).fill(loot.type);if(loot.bonus)items.push(loot.type^1);
-   const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]]][items.length];
+   const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]],
+   [[185,111,205,-13],[370,111,205,8],[154,222,228,-10],[406,213,218,12]],
+   [[176,105,205,-13],[378,105,204,9],[99,219,193,-8],[278,219,208,2],[451,220,195,14]]][items.length];
    items.forEach((type,j)=>{
     const [x,y,size,tilt]=layout[j];
     const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+')'});
-    const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size/2,width:size,height:size,viewBox:(type%2*384)+' '+(type>1?384:0)+' 384 384',overflow:'hidden'});
-    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:'#produce'}));pose.append(frame);root.append(pose);
+    const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size/2,width:size,height:size,viewBox:(type%2*384)+' '+(type%4>1?384:0)+' 384 384',overflow:'hidden'});
+    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:type<4?'#produce':'#moreProduce'}));pose.append(frame);root.append(pose);
     if(!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
    })
  }
@@ -254,10 +256,10 @@ const COUNT=8,seconds=55,el=[],lights=[],positions=[],brackets=[];
 let round=[],selected=[],hits=0,streak=0,rem=seconds*1000,last=0;
 let state='waiting',locked=false,extraUsed=false,freeHint=true,screen='',status='',storage=null;
 let tradeBusy=false,tradeOpen=false,over=false,chainBonus=0;
-const ingredient=['Картофель','Лук','Печенье','Какао'],glyph=['🥔','🧅','🍪','🍫'];
-const ingredients=[2,0,2,0,2,0,2,0,1,2,0,3,1,3,3,3];
+const ingredient=['Картофель','Лук','Печенье','Какао','Яйцо','Мука','Молоко','Сливочное масло'],glyph=['🥔','🧅','🍪','🍫','🥚','🌾','🥛','🧈'];
+const ingredients=[2,0,2,0,2,0,2,0,1,6,4,3,5,7,3,3];
 const farmKey='soyuzny.ny.pantry.v2';
-const bag={d:0,c:0,i:[0,0,0,0],made:0};
+const bag={d:0,c:0,i:Array(8).fill(0),prep:[0,0,0,0],made:0};
 let madeThisGame=0;
 // Experience, market limits and permanent upgrades travel with this browser's pantry.
 const saveKey='soyuzny.ny.winter.v1';
@@ -303,7 +305,7 @@ function doDeal({id,cost,reward,xp=0,limited=false}){
  if(!tradeOpen||!tradeAllowed()||!id||typeof id!=='string')return false;
  if(limited&&(winter.used.includes(id)||winter.used.length>=4))return false;
  if(!Number.isSafeInteger(xp)||xp<0||xp>4||(!limited&&xp!==0))return false;
- const keys=['d','c','p0','p1','p2','p3'];
+ const keys=['d','c',...ingredient.map((_,i)=>'p'+i)];
  const good=items=>items&&Object.keys(items).length&&Object.entries(items).every(([k,n])=>keys.includes(k)&&Number.isSafeInteger(n)&&n>=0&&n<=50)&&Object.values(items).some(n=>n>0);
  if(!good(cost)||!good(reward))return false;
  const values=[bag.d,bag.c,...bag.i];
@@ -402,8 +404,9 @@ function collection(){
 
 function restoreBag(store){
  storage=store;restoreWinter(store);
- try{const a=JSON.parse(store.getItem(farmKey));if(a&&[a.d,a.c,a.made,...a.i].every(x=>Number.isSafeInteger(x)&&x>=0)&&a.i.length===4){
- bag.d=a.d;bag.c=a.c;bag.i=a.i.slice();bag.made=a.made
+ try{const a=JSON.parse(store.getItem(farmKey));if(a&&Array.isArray(a.i)&&[4,8].includes(a.i.length)&&[a.d,a.c,a.made,...a.i].every(x=>Number.isSafeInteger(x)&&x>=0)){
+ bag.d=a.d;bag.c=a.c;bag.i=ingredient.map((_,i)=>a.i[i]??0);bag.made=a.made;
+ if(Array.isArray(a.prep)&&a.prep.length===4&&a.prep.every(x=>Number.isSafeInteger(x)&&x>=0))bag.prep=a.prep.slice()
  }}catch{}
 }
 async function loadBag(){
@@ -422,7 +425,6 @@ async function loadBag(){
  }catch{}
 }
 function persist(){try{storage?.setItem(farmKey,JSON.stringify(bag));storage?.setItem(saveKey,JSON.stringify(winter))}catch{}}
-function canMake(k){const i=k==='d'?0:2;return Math.min(bag.i[i],bag.i[i+1])}
 function produce(n){return '<i class="produce p'+n+'" aria-hidden="true"></i>'}
 function food(k){return '<i aria-hidden="true" class="dish food-'+k+'"></i>'}
 function tradeAllowed(){return !tradeBusy&&!window.TradeNet?.state()?.pending}
@@ -500,6 +502,7 @@ function canAim(index){
 }
 let magnet=false,riskLeft=0,riskUsed=false,riskWon=false,magicSource=null;
 function magicReset(){
+ golden.d=golden.c=false;cancelAnimationFrame(cookingFrame);
  magnet=false;riskLeft=0;riskUsed=riskWon=false;magicSource=null;
  earned=0;startingLevel=lvl();newQuest();newToy=false;scene.classList.toggle('polar',winter.toys===10);
  field.classList.remove('aurora','magnetic','riskOn')
@@ -512,11 +515,11 @@ function rotors(){
  for(const z of brackets){
   if(z.vertical)continue;
   for(const b of z.parts){
-   b.classList.toggle('spring',!!z.collected&&enabled);
+   b.classList.toggle('spring',!!z.collected&&(enabled||canMoveRow(z)));
    b.classList.toggle('magic-ready',enabled&&!z.collected);
    b.classList.toggle('turning',aiming===z);
-   b.disabled=!!z.collected&&!enabled;
-   b.setAttribute('aria-label',enabled?(aiming||magnet?'Отменить действие':'Магия скобок. Зарядов '+spins):z.collected?'Скобки использованы':'Открыть кубик в скобках')
+   b.disabled=locked||state==='done'||state==='celebrating';
+   b.setAttribute('aria-label',aiming||magnet?'Отменить действие':(b===z.parts[0]?'Левая':'Правая')+' скобка. Ряд '+(1+Math.floor(z.at/5))+'. Магия и сдвиг скобок. Зарядов '+spins)
   }
  }
  field.classList.toggle('aiming',!!aiming);field.classList.toggle('magnetic',magnet);
@@ -556,21 +559,159 @@ function cancelRisk(){
 function openMagic(group=null){
  if(!el.length||locked||screen||tradeOpen||videoOpen||state==='done'||!step())return;
  if(magnet||aiming){clearTarget();return}
- magicSource=group||brackets.find(z=>!z.vertical&&z.collected&&!z.spent)||brackets.find(z=>!z.vertical);
+ magicSource=group||brackets.find(z=>!z.vertical&&canMoveRow(z)&&z.indices.length<3)||brackets.find(z=>!z.vertical&&canMoveRow(z))||brackets.find(z=>!z.vertical);
  const turns=el.some((_,i)=>canAim(i));
  const options=[
   ['Поворот',turns?'До трёх кубиков по вертикали получат ×2.':'Все оставшиеся пары усилены.',turns],
   ['Сияние','Откройте до '+(4+winter.sight)+' кубиков на 1,8 с. Серия сохранится.',true],
   ['Магнит',selected.length?'Притяните пару к выбранному герою.':'Выберите один кубик. Второй прилетит сам.',true],
-  ['Риск',riskUsed?(riskWon?'Вы забрали по порции каждого ингредиента!':riskLeft?'Ставка уже сделана.':'В этом раунде попытка использована.'):hits>6?'Нужно минимум две пары на поле.':'Две пары подряд без ошибки дадут все 4 ингредиента.',!riskUsed&&hits<=6]
+  ['Риск',riskUsed?(riskWon?'Вы забрали по порции каждого ингредиента!':riskLeft?'Ставка уже сделана.':'В этом раунде попытка использована.'):hits>6?'Нужно минимум две пары на поле.':'Две пары подряд без ошибки дадут все 8 ингредиентов.',!riskUsed&&hits<=6]
  ];
  const list=options.map(([name,desc,ok],i)=>'<button class="spellcard" data-cast="'+i+'" '+(spins&&ok?'':'disabled')+'>'+boostArt(i)+'<b>'+name+'</b><small>'+desc+'</small></button>').join('');
  sheet('magic','Магия скобок','snow',
    '<div class="charges">'+Array.from({length:maxMagic()},(_,i)=>'<i class="'+(i<spins?'lit':'')+'">✦</i>').join('')+'<b>'+spins+' / '+maxMagic()+'</b></div>'+
-   '<div class="spellgrid">'+list+'</div><p class="skillnote">'+(!spins?'Заряды вернутся в следующей игре.':riskLeft?'Подсказка, магнит или ошибка прервут ставку.':'Каждое действие стоит один заряд. Подсказка, магнит или ошибка прерывают ставку.')+'</p>');
+   '<div class="spellgrid">'+list+'</div><p class="skillnote">'+(!spins?'Заряды вернутся в следующей игре.':riskLeft?'Подсказка, магнит или ошибка прервут ставку.':'Заклинание стоит один заряд. Подсказка, магнит или ошибка прерывают ставку.')+'</p>');
  body.querySelectorAll('[data-cast]').forEach(b=>b.onclick=()=>castSpell(+b.dataset.cast));
+ const move=action('Сдвинуть скобки · 1 угощение',()=>previewShift(magicSource),'primary');move.id='moveBrackets';
  action('Вернуться к игре',hide,'secondary');openSheet()
 }
+// A paid move preserves the order and identity of the three tiles in a row.
+// No payment, reward or card movement happens while previewing the endpoints.
+function rowCards(z){
+ const row=Math.floor(z.at/5);
+ return positions.map((p,i)=>i).filter(i=>Math.floor(positions[i]/5)===row).sort((a,b)=>positions[a]-positions[b])
+}
+function canMoveRow(z){return rowCards(z).some(i=>!el[i].disabled)}
+function bindBracket(b,z,rightSide){
+ b.title='Нажмите для магии или потяните вбок для сдвига';
+ let drag=null;
+ b.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||locked||screen||aiming||magnet||b.disabled)return;
+  drag={id:e.pointerId,x:e.clientX,step:b.offsetWidth*1.08};
+  b.setPointerCapture(e.pointerId)
+ });
+ function drop(){drag=null;b.classList.remove('dragging');b.style.removeProperty('--pull')}
+ b.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x;
+  b.classList.toggle('dragging',Math.abs(dx)>6);
+  b.style.setProperty('--pull',Math.max(-2*drag.step,Math.min(2*drag.step,dx))+'px')
+ });
+ b.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const delta=(e.clientX-drag.x)/drag.step;
+  drop();
+  if(Math.abs(delta)<.3||screen||tradeOpen||videoOpen||locked||aiming||magnet||!step())return;
+  previewShift(z,rightSide,Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta))))
+ });
+ b.addEventListener('lostpointercapture',drop);
+ b.addEventListener('pointercancel',drop);
+ b.addEventListener('click',()=>{if(!b.disabled&&!screen)openMagic(z)})
+}
+function previewShift(group,rightSide=false,delta=0){
+ if(!group||group.vertical||locked||!['waiting','playing'].includes(state))return;
+ const rows=brackets.filter(z=>!z.vertical);
+ let z=group,cards=rowCards(z),left=z.at%5,right=z.end%5;
+ const options=rows.map(v=>'<button data-row="'+Math.floor(v.at/5)+'" '+(canMoveRow(v)?'':'disabled')+'>'+(1+Math.floor(v.at/5))+'</button>').join('');
+ const adjust=(label,key)=>'<div><button id="'+key+'Less" aria-label="'+label+' скобка влево">←</button><b>'+label+'</b><button id="'+key+'More" aria-label="'+label+' скобка вправо">→</button></div>';
+ sheet('shift','Сдвиг скобок','snow',
+   '<p>Выберите ряд и двигайте скобки стрелками. Внутри может быть от 1 до 3 кубиков.</p>'+
+   '<div class="rowtabs">Ряд '+options+'</div><div class="previewrow"></div>'+
+   '<div class="shiftcontrols">'+adjust('Левая','left')+adjust('Правая','right')+'</div>'+
+   '<p id="shiftInfo" role="status"></p><div class="paycost">За сдвиг · 1 угощение на выбор</div>');
+ const d=action('',()=>confirm('d'),'primary'),c=action('',()=>confirm('c'),'primary');
+ d.id='shiftD';c.id='shiftC';
+ d.innerHTML=food('d')+' Драник · '+bag.d;c.innerHTML=food('c')+' Пирожное · '+bag.c;
+ action('Отмена',hide,'linkbutton');
+ const inside=()=>cards.slice(left,right-1);
+ const live=i=>!el[i].disabled;
+ const vertical=i=>brackets.some(v=>v.vertical&&v.indices.includes(i));
+ function valid(){
+  return (z.at%5!==left||z.end%5!==right)&&inside().some(live)&&tradeAllowed()&&
+   cards.some(i=>live(i)&&!vertical(i)&&z.indices.includes(i)!==inside().includes(i))
+ }
+ function draw(){
+  body.querySelectorAll('[data-row]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.row===Math.floor(z.at/5))));
+  const line=body.querySelector('.previewrow');line.replaceChildren();
+  let n=0;
+  for(let p=0;p<5;p++){
+   const cell=document.createElement('span');line.append(cell);
+   if(p===left||p===right){
+    cell.className='arm'+(p===right?' right':'');cell.append(z.parts[0].querySelector('svg').cloneNode(true));continue
+   }
+   const i=cards[n++],on=inside().includes(i)||vertical(i);
+   if(!live(i)){cell.className='missing';cell.textContent='✦';continue}
+   cell.className='previewice'+(on?' powered':'')+(selected.includes(i)?' current':'');
+   if(el[i].classList.contains('open')){
+    const canvas=document.createElement('canvas');copyPhoto(round[i],canvas);cell.style.background=art[round[i]][1];cell.append(canvas)
+   }
+  }
+  $('leftLess').disabled=left===0;$('leftMore').disabled=$('rightLess').disabled=right-left===2;$('rightMore').disabled=right===4;
+  const old=cards.filter(i=>live(i)&&(z.indices.includes(i)||vertical(i))).length;
+  const now=cards.filter(i=>live(i)&&(inside().includes(i)||vertical(i))).length;
+  const text=!tradeAllowed()?'Сначала завершите обмен.':!bag.d&&!bag.c?'Сначала приготовьте угощение на кухне.':!canMoveRow(z)?'В этом ряду уже нет кубиков. Выберите другой.':!valid()?'Измените выделение стрелками.':'Усилено в ряду · '+old+' → '+now+' '+(now<old?'(станет меньше)':'');
+  $('shiftInfo').textContent=text;
+  d.disabled=!valid()||bag.d<1;c.disabled=!valid()||bag.c<1
+ }
+ function move(r,n){
+  if(r)right=Math.max(left+2,Math.min(4,right+n));
+  else left=Math.max(0,Math.min(right-2,left+n));
+  draw();sfx('tap',r?1:0)
+ }
+ body.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>{
+  z=rows.find(v=>Math.floor(v.at/5)===+b.dataset.row);cards=rowCards(z);left=z.at%5;right=z.end%5;draw()
+ });
+ $('leftLess').onclick=()=>move(false,-1);$('leftMore').onclick=()=>move(false,1);
+ $('rightLess').onclick=()=>move(true,-1);$('rightMore').onclick=()=>move(true,1);
+ function confirm(k){
+  if(screen!=='shift'||locked||!valid()||bag[k]<1)return;
+  const origin=Math.floor(z.at/5)*5,after=field.children[origin+5]||null;
+  const row=Array.from(field.children).slice(origin,origin+5);
+  const prior=row.map(b=>b.getBoundingClientRect().left);
+  const fragment=document.createDocumentFragment();
+  for(let p=0,n=0;p<5;p++){
+   if(p===left||p===right){fragment.append(z.parts[p===left?0:1]);continue}
+   const i=cards[n++];positions[i]=origin+p;el[i].dataset.cell=origin+p+1;fragment.append(el[i])
+  }
+  field.insertBefore(fragment,after);
+  z.at=origin+left;z.end=origin+right;z.indices=inside();z.ids=z.indices.map(i=>round[i]);z.collected=false;
+  z.parts.forEach(b=>b.classList.remove('paid','spring','turning'));
+  realignColumns();
+  el.forEach((b,i)=>b.classList.toggle('double',live(i)&&brackets.some(v=>v.indices.includes(i))));
+  bag[k]--;persist();hide();
+  status='Скобки сдвинуты · −1 '+(k==='d'?'драник':'пирожное');
+  note(status);updateHUD();sfx('stage');
+  if(!reduced.matches){
+   const displacement=row.map((b,j)=>prior[j]-b.getBoundingClientRect().left);
+   row.forEach((b,j)=>{if(displacement[j])b.animate([{translate:displacement[j]+'px 0'},{translate:'0px 0'}],{duration:380,easing:'ease-out'})});
+   z.indices.filter(live).forEach(i=>burst(el[i],'#75fff9'))
+  }
+ }
+ if(delta)move(rightSide,delta);else draw();
+ openSheet();body.querySelector('.shiftcontrols button:enabled')?.focus({preventScroll:true})
+}
+// Vertical enchantments travel with their original cards. A shifted column can
+// become multiple shorter columns, each with its own pair of visible caps.
+function realignColumns(){
+ for(const v of brackets.filter(b=>b.vertical&&!b.collected)){
+  const portions=[];
+  for(const i of v.indices.filter(i=>!el[i].disabled)){
+   const tail=portions.at(-1);
+   if(!tail||positions[i]!==positions[tail.at(-1)]+5)portions.push([i]);else tail.push(i)
+  }
+  if(portions.length<2)continue;
+  v.parts.forEach(b=>b.remove());
+  brackets.splice(brackets.indexOf(v),1);
+  for(const indices of portions){
+   const parts=['north','south'].map((cls,j)=>{
+    const part=document.createElement('span');part.setAttribute('aria-hidden','true');part.className='arch '+cls;
+    el[j?indices.at(-1):indices[0]].append(part);return part
+   });
+   brackets.push({vertical:true,indices,parts})
+  }
+ }
+}
+
 function castSpell(n){
  if(screen!=='magic'||!spins||locked)return;
  hide();
@@ -627,8 +768,8 @@ function pullPair(i){
 function scored(multi){
  giveXP(2);if(multi)achieve('double');achieve('chain',streak);
  if(riskLeft&&--riskLeft===0){
-  riskWon=true;for(let i=0;i<4;i++){bag.i[i]++;flyToken($('magic'),$('stage'),i,i*110)}
-  status='Риск оправдался! +4 ингредиента';rewardToast('Риск оправдался · +4 ингредиента');sfx('win');burst($('stage'),'#ffc555')
+  riskWon=true;for(let i=0;i<ingredient.length;i++){bag.i[i]++;flyToken($('magic'),$('stage'),i,i*110)}
+  status='Риск оправдался! +8 ингредиентов';rewardToast('Риск оправдался · +8 ингредиентов');sfx('win');burst($('stage'),'#ffc555')
  }
 }
 
@@ -731,7 +872,7 @@ function deal(){
    if(!reduced.matches)b.animate([{translate:'0 -28%',opacity:.05},{translate:'0 6%',opacity:1,offset:.77},{translate:'0 0',opacity:1}],{duration:380,delay:35*p,fill:'backwards'});
    b.setAttribute('aria-label','Скобка. Открыть кубик с двойной наградой');
    b.innerHTML='<svg viewBox="0 0 42 100" aria-hidden="true"><path d="M37 5H20Q-11 50 20 95H37Q8 50 37 5Z"/></svg>';
-   b.addEventListener('click',()=>{if(b.disabled)return;if(spins||aiming||magnet){openMagic(zone);return}const left=zone.indices.filter(i=>!el[i].disabled);if(left.length)pick(left[p===zone.at?0:left.length-1])});
+   bindBracket(b,zone,p===zone.end);
    zone.parts.push(b);field.append(b);continue
   }
   const b=el[n],id=zone?zone.ids[p-zone.at-1]:runway.includes(p)?extra.pop():pool.pop(),a=art[id];
@@ -751,7 +892,7 @@ function updateHUD(){
  $('matched').textContent=hits;$('draniki').textContent=bag.d;$('cakes').textContent=bag.c;
  const ready=canMake('d')+canMake('c');
  $('ready').textContent=ready?'Готовить ×'+ready:'Запасы';
- $('stockStrip').hidden=state==='waiting'&&!bag.i.some(Boolean);
+ $('stockStrip').hidden=!bag.i.some(Boolean);
  $('stage').classList.toggle('ready',ready>0);
  $('stage').setAttribute('aria-label','Кухня. Доступно блюд '+ready);
  $('hint').disabled=(!freeHint&&bag.d<1)||locked||state==='done'||!!field.querySelector('.hinted')||(!freeHint&&!tradeAllowed());
@@ -762,10 +903,14 @@ function updateHUD(){
  $('extraLabel').textContent=extraUsed?'Взято':'+8 сек';
  $('extra').setAttribute('aria-label',extraUsed?'Дополнительное время уже взято':'Добавить 8 секунд за одно пирожное');
  lights.forEach((v,i)=>v.classList.toggle('on',i<hits));
- $('stockStrip').innerHTML=bag.i.map((v,i)=>'<span title="'+ingredient[i]+'">'+produce(i)+' '+v+'</span>').join('');
+ $('stockStrip').innerHTML=bag.i.map((v,i)=>v?'<span title="'+sellers[i]+' · '+ingredient[i]+'">'+produce(i)+v+'</span>':'').join('');
  $('tip').classList.toggle('combo',ready>0||streak>=2);
  $('tip').textContent=state==='done'?'Игра завершена':status||(selected.length?'Откройте второй кубик':state==='waiting'&&temporary?'Вторая вкладка · временные запасы':ready?'На кухне можно готовить!':state==='waiting'?'Найдите 8 пар · В скобках награда ×2':'Между скобками награда ×2');
- rotors();renderTime()
+ rotors();renderTime();fitStock()
+}
+function fitStock(){
+ const line=$('stockStrip').parentElement;
+ line.classList.toggle('tight',line.getBoundingClientRect().bottom+29>innerHeight)
 }
 
 let displayed='';
@@ -838,7 +983,7 @@ function pick(i){
 }
 function match(id){
  const pair=selected.slice(),groups=brackets.filter(z=>z.indices.some(i=>pair.includes(i))),zone=groups[0];
- const type=ingredients[id],qty=zone?2:1;
+ const type=ingredients[id],qty=zone?4:2;
  streak++;hits++;bag.i[type]+=qty;
  const bonus=streak%2===0;
  if(bonus){bag.i[type^1]++;chainBonus++}
@@ -849,8 +994,8 @@ function match(id){
  note(art[id][0]+'. '+status+'. Найдено пар '+hits+' из 8.');
  schedule(510,()=>{
   celebrate(id,{type,qty,bonus});groups.forEach(z=>payBrackets(z,pair));
-  pair.forEach((i,j)=>{el[i].classList.add('hit');burst(el[i],art[id][1]);if(j<qty)flyToken(el[i],$('stage'),type,j*100)});
-  if(bonus)flyToken(el[pair[1]],$('stage'),type^1,215);
+  pair.forEach((i,j)=>{el[i].classList.add('hit');burst(el[i],art[id][1]);flyToken(el[i],$('stage'),type,j*85);if(qty===4)flyToken(el[i],$('stage'),type,155+j*85)});
+  if(bonus)flyToken(el[pair[1]],$('stage'),type^1,315);
   plus(qty+' '+glyph[type]+(bonus?' +1 '+glyph[type^1]:''));sfx(zone?'stage':'pop',streak-1);
   schedule(reduced.matches?65:250,()=>{
     const focused=pair.includes(el.indexOf(document.activeElement));
@@ -907,55 +1052,112 @@ function flyToken(source,target,content,delay=0,layer=document.body){
  ];
  icon.animate(path,{duration:530,delay,fill:'both',easing:'ease-in-out'}).finished.then(()=>icon.remove(),()=>icon.remove());
 }
-function cook(kinds){
+// Each bowl combines equal quantities of the two ingredients in its recipe.
+// Raw ingredients and bowls already prepared are kept separately.
+const recipePairs=[[0,1],[4,5],[2,3],[6,7]];
+const prepName=['Картофельная основа','Тесто','Крошка','Крем'];
+const sellers=['Зубр','Аист','Медведь','Манул','Заяц','Снежный барс','Лиса','Амурский тигр'];
+const golden={d:false,c:false};
+let cookingFrame=0;
+function bowl(n){return '<i aria-hidden="true" class="bowl bowl'+n+'"></i>'}
+function prepCount(n){const [a,b]=recipePairs[n];return Math.min(bag.i[a],bag.i[b])}
+function batches(k,includeRaw=false){
+ const x=k==='d'?0:2,qty=n=>bag.prep[n]+(includeRaw?prepCount(n):0);
+ return Math.min(qty(x),qty(x+1))
+}
+function canMake(k){return 3*batches(k,true)}
+function makePrep(n){
  if(!tradeAllowed()||screen!=='kitchen')return;
- const gains=[];
- for(const kind of kinds){
-  const qty=canMake(kind);if(!qty)continue;
-  const x=kind==='d'?0:2;
-  bag.i[x]-=qty;bag.i[x+1]-=qty;bag[kind]+=qty;bag.made+=qty;madeThisGame+=qty;giveXP(qty);
-  gains.push({kind,qty})
- }
- if(!gains.length)return;
- persist();sfx('stage');updateHUD();
- const summary=gains.map(({kind,qty})=>(kind==='d'?'Драники':'Пирожные')+' +'+qty).join('   ·   ');
- kitchen(summary+' · +'+gains.reduce((t,g)=>t+g.qty,0)+' опыта');note(summary);
+ const qty=prepCount(n);if(!qty)return;
+ const [a,b]=recipePairs[n],scroll=dialog.querySelector('.modalContent').scrollTop;
+ bag.i[a]-=qty;bag.i[b]-=qty;bag.prep[n]+=qty;
+ persist();sfx('tap',2);updateHUD();kitchen(prepName[n]+' +'+qty);
+ dialog.querySelector('.modalContent').scrollTop=scroll;
+ const row=$('prep'+n).closest('.mixrow');bump(row.querySelector('.bowl'));note(prepName[n]+' +'+qty)
+}
+function cookFinal(k,bonus){
+ if(screen!=='finishcook'||!tradeAllowed())return;
+ const amount=batches(k);if(!amount)return;
+ cancelAnimationFrame(cookingFrame);const x=k==='d'?0:2;
+ const extra=bonus&&!golden[k]?1:0;
+ if(extra)golden[k]=true;
+ bag.prep[x]-=amount;bag.prep[x+1]-=amount;
+ const qty=amount*3+extra;
+ bag[k]+=qty;bag.made+=qty;madeThisGame+=qty;giveXP(qty);
+ persist();sfx(extra?'win':'stage');updateHUD();
+ const summary=(extra?'В яблочко! ':'')+(k==='d'?'Драники':'Пирожные')+' +'+qty+' · +'+qty+' опыта';
+ kitchen(summary);note(summary);
  if(reduced.matches)return;
- for(const [j,{kind}] of gains.entries()){
-  const icon=body.querySelector('.myfood .food-'+kind),dest=icon.parentElement;
-  const row=$('make'+kind).closest('section');
-  flyToken(row.querySelector('div'),icon,kind,55*j,dialog);
-  icon.animate([{scale:1,rotate:'0deg'},{scale:1.22,rotate:'9deg',offset:.36},{scale:1,rotate:'0deg'}],{delay:410+j*55,duration:450,easing:'ease-out'});
-  for(let n=0;n<9;n++){
-   const star=document.createElement('i');star.className='sugar';star.setAttribute('aria-hidden','true');
-   star.style.background=['#fff5b3','#ffc854','#b6fcff'][n%3];
-   dest.append(star);
-   const a=n*Math.PI*2/9,r=n%2?34:49;
-   star.animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'translate('+Math.sin(a)*r*.65+'px,'+Math.cos(a)*r*.54+'px) scale(1.05)',offset:.32},{opacity:0,transform:'translate('+Math.sin(a)*r*1.3+'px,'+Math.cos(a)*r+'px) rotate(65deg) scale(.26)'}],{delay:425+j*55,duration:520,fill:'both',easing:'ease-out'}).finished.then(()=>star.remove(),()=>star.remove())
-  }
+ const icon=body.querySelector('.myfood .food-'+k),dest=icon.parentElement;
+ flyToken($('make'+k),icon,k,0,dialog);
+ icon.animate([{scale:1,rotate:'0deg'},{scale:1.26,rotate:'9deg',offset:.36},{scale:1,rotate:'0deg'}],{delay:410,duration:450,easing:'ease-out'});
+ for(let n=0;n<11;n++){
+  const star=document.createElement('i');star.className='sugar';star.setAttribute('aria-hidden','true');
+  star.style.background=['#fff5b3','#ffc854','#b6fcff'][n%3];
+  dest.append(star);
+  const a=n*Math.PI*2/11,r=n%2?34:49;
+  star.animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'translate('+Math.sin(a)*r*.65+'px,'+Math.cos(a)*r*.54+'px) scale(1.05)',offset:.32},{opacity:0,transform:'translate('+Math.sin(a)*r*1.3+'px,'+Math.cos(a)*r+'px) rotate(65deg) scale(.26)'}],{delay:425,duration:520,fill:'both',easing:'ease-out'}).finished.then(()=>star.remove(),()=>star.remove())
  }
 }
-
+function cookStation(k){
+ if(screen!=='kitchen'||!tradeAllowed())return;
+ const amount=batches(k),x=k==='d'?0:2;
+ if(!amount)return;
+ const act=k==='d'?'Жарим драники':'Украшаем пирожные';
+ const art='<div class="cookline">'+bowl(x)+'<span>+</span>'+bowl(x+1)+'<span>→</span>'+food(k)+'</div>';
+ const title='<p class="yieldline">Наборов '+amount+' × 3 = <b>'+amount*3+'</b> '+food(k)+'</p>';
+ const timing='<div class="meter" aria-hidden="true"><div class="sweet"></div><i id="needle"></i></div><p>Остановите стрелку в золотой зоне и получите ещё <b>+1</b>. За промах ничего не теряете.</p>';
+ sheet('finishcook',act,'snow',art+title+(golden[k]?'<p>Бонус за это блюдо в этом раунде уже получен.</p>':timing));
+ if(!golden[k]){
+  const hit=action(k==='d'?'Перевернуть!':'Украсить!',()=>cookFinal(k,hit.dataset.gold==='yes'),'primary');
+  hit.id='cookHit';
+  const center=42+Math.random()*22,width=reduced.matches?34:25;
+  body.querySelector('.sweet').style.cssText='left:'+(center-width/2)+'%;width:'+width+'%';
+  const started=performance.now(),duration=reduced.matches?2700:1630;
+  let previous=false;
+  function tick(t){
+   if(screen!=='finishcook'||!hit.isConnected)return;
+   const f=Math.max(0,(t-started)/duration)%2,pos=1+98*(f<=1?f:2-f);
+   $('needle').style.left=pos+'%';
+   const inside=Math.abs(pos-center)<=width/2;
+   hit.dataset.gold=inside?'yes':'no';
+   if(previous!==inside){previous=inside;hit.setAttribute('aria-label',(inside?'Сейчас! ':'')+hit.textContent)}
+   cookingFrame=requestAnimationFrame(tick)
+  }
+  tick(started)
+ }
+ const safe=action('Приготовить ×'+(3*amount)+(golden[k]?'':' без бонуса'),()=>cookFinal(k,false),golden[k]?'primary':'secondary');
+ safe.id='cookSimple';
+ action('Назад на кухню',()=>kitchen(),'linkbutton');openSheet()
+}
 function kitchen(done=''){
- if(!el.length||locked||tradeOpen||!step())return;
+ if(!el.length||locked||tradeOpen||videoOpen||!step())return;
+ cancelAnimationFrame(cookingFrame);
  let message=typeof done==='string'?done:'';
  if(!tradeAllowed())message='Завершите обмен, чтобы готовить.';
- sheet('kitchen','Кухня','snow',balances()+'<div class="recipes">'+['d','c'].map((k,j)=>{
-  const amount=canMake(k),i=j*2;
-  const item=n=>'<span>'+produce(n)+' '+ingredient[n]+' <b>'+bag.i[n]+'</b></span>';
-  return '<section>'+food(k)+'<div>'+item(i)+item(i+1)+'</div><button class="primary cook" id="make'+k+'" '+((!amount||!tradeAllowed())?'disabled':'')+'>'+(amount?'Сделать ×'+amount:'Не хватает')+'</button></section>'
- }).join('')+'</div><p class="kitchenmsg" role="status">'+(message||'Одно блюдо стоит по одной порции обоих ингредиентов.')+'</p>');
- ['d','c'].forEach(k=>$('make'+k).onclick=()=>cook(k));
- const bulk=canMake('d')&&canMake('c')&&tradeAllowed();
- if(bulk)action('Приготовить всё · '+(canMake('d')+canMake('c')),()=>cook('dc'),'primary').id='allFood';
- action(state==='done'?'К итогам':'Вернуться к игре',hide,bulk?'secondary':'primary');
+ const item=n=>'<span title="'+ingredient[n]+' · '+sellers[n]+'">'+produce(n)+' '+ingredient[n]+' <b>'+bag.i[n]+'</b></span>';
+ function row(n){
+  const qty=prepCount(n),[a,b]=recipePairs[n];
+  const label=n?prepName[n]:'<span class="longname">Картофельная </span><span class="basename">основа</span>';
+  return '<div class="mixrow"><div class="rawcol">'+item(a)+item(b)+'</div><div class="prepstock">'+bowl(n)+' <span>'+label+' <b>×'+bag.prep[n]+'</b></span></div><button id="prep'+n+'" data-q="'+qty+'" '+(!qty||!tradeAllowed()?'disabled':'')+'>'+(qty?'Смешать ×'+qty:bag.prep[n]?'В запасе':'Не хватает')+'</button></div>'
+ }
+ const recipes=['d','c'].map((k,j)=>{
+  const n=j*2,qty=batches(k),title=j?'Пирожное «Картошка»':'Драники';
+  return '<section class="prepgroup"><div class="makehead">'+food(k)+'<b>'+title+'</b><button id="make'+k+'" class="primary" '+(!qty||!tradeAllowed()?'disabled':'')+'>'+(qty?'Готовить ×'+qty*3:'Нужны заготовки')+'</button></div>'+row(n)+row(n+1)+'</section>'
+ }).join('');
+ sheet('kitchen','Кухня','snow',balances()+'<p class="kitchenmsg" role="status">'+(message||'Смешайте ингредиенты по парам. Две заготовки одного рецепта дают 3 угощения.')+'</p><div class="cookbook">'+recipes+'</div>');
+ recipePairs.forEach((v,n)=>$('prep'+n).onclick=()=>makePrep(n));
+ ['d','c'].forEach(k=>$('make'+k).onclick=()=>cookStation(k));
+ action(state==='done'?'К итогам':'Вернуться к игре',hide,'primary');
  action('Ярмарка и обмен',trade);
- action('Прокачать навыки',()=>workshop(),'linkbutton');
- action('Мои видео и рецепты',collection,'linkbutton','live').id='cookVideo';
+ action('Мастерская',()=>workshop(),'linkbutton');
+ action('Видеорецепты',collection,'linkbutton','live').id='cookVideo';
  openSheet()
 }
+
 function hide(){
  if(tradeOpen||videoOpen)return;
+ if(screen==='finishcook'){kitchen();return}
  if(state==='done'){if(screen==='kitchen'||screen==='skills'){resultScreen(over);return}reset();return}
  last=performance.now();screen='';dialog.close();resumeEvent()
 }
@@ -978,8 +1180,8 @@ function show(which){
  if(which==='help'){
    sheet('help','Как играть','snow','<div class="examples"><canvas></canvas><canvas></canvas></div>'+
    '<p>Найдите <b>8 пар</b>'+(timed?' за '+totalSeconds()+' с':'')+'. Первый кубик через секунду закроется. Галочка сохранит выбор.</p>'+
-   '<p><b>Скобки ×2</b> удваивают добычу один раз за пару. Каждая вторая пара подряд даёт ещё один ингредиент.</p><p>Нажмите на скобку или <b>«Магия»</b>. Поворот усиливает столбец, сияние показывает кубики, магнит собирает пару. «Риск» награждает за две пары подряд.</p><p>Выполняйте задание и заказы на ярмарке. Нажмите <b>«Ур.»</b>, чтобы прокачать навыки за угощения.</p>'+
-   '<p>Нажмите <b>«Кухня»</b> в центре. Картофель и лук дают драник, печенье и какао дают пирожное. Остатки переходят в следующую игру.</p>'+
+   '<p><b>За пару — 2 порции</b>, в голубых скобках — 4. Даже если светятся оба кубика, ×2 действует один раз. Каждая вторая пара подряд даёт ещё один ингредиент.</p><p>Сдвиньте скобку пальцем или нажмите <b>«Магия» → «Сдвинуть скобки»</b>. За один драник или одно пирожное можно выделить от одного до трёх кубиков в ряду.</p><p> Поворот усиливает столбец, сияние показывает кубики, магнит собирает пару. «Риск» награждает за две пары подряд.</p><p>Выполняйте задание и заказы на ярмарке. Нажмите <b>«Ур.»</b>, чтобы прокачать навыки за угощения.</p>'+
+   '<p>Нажмите <b>«Кухня»</b> в центре. Смешайте две пары ингредиентов. Из двух заготовок получатся три драника или три пирожных. Золотая зона добавит ещё одно угощение каждого вида раз за раунд. Остатки сохраняются.</p><div class="producers">'+ingredient.map((s,i)=>'<span>'+produce(i)+'<b>'+sellers[i]+'</b>'+s+'</span>').join('')+'</div>'+
    '<p>Первая подсказка бесплатная, следующие стоят по дранику. Пирожное даёт ещё 8 секунд один раз за игру. На паузе можно отключить таймер.</p>');
    body.querySelectorAll('canvas').forEach(c=>copyPhoto(0,c));
    action('Понятно',hide,'primary')
@@ -1010,7 +1212,7 @@ async function share(btn){
 function resultScreen(win){
  const available=canMake('d')+canMake('c');
  sheet('end',win?'Все пары найдены!':'Время вышло',win?'cup':'clock',
-   '<p>Собрано пар <b>'+hits+' из 8</b> · Бонусов за серии <b>'+chainBonus+'</b></p>'+balances()+'<div class="xpwin"><b>+'+earned+' опыта</b> · '+(startingLevel<lvl()?'Новый уровень '+lvl()+'!':'Уровень '+lvl())+(quest.done?'<small>✓ '+quest.title+' · +6 опыта</small>':'')+(riskWon?'<small>«Риск» принёс 4 ингредиента</small>':'')+(win?'<small>Новые заказы на ярмарке</small>':'')+'</div>'+
+   '<p>Собрано пар <b>'+hits+' из 8</b> · Бонусов за серии <b>'+chainBonus+'</b></p>'+balances()+'<div class="xpwin"><b>+'+earned+' опыта</b> · '+(startingLevel<lvl()?'Новый уровень '+lvl()+'!':'Уровень '+lvl())+(quest.done?'<small>✓ '+quest.title+' · +6 опыта</small>':'')+(riskWon?'<small>«Риск» принёс 8 ингредиентов</small>':'')+(win?'<small>Новые заказы на ярмарке</small>':'')+'</div>'+
    badgeWin()+'<p>'+(available?'На кухне можно приготовить ещё <b>'+available+'</b>.':'Приготовлено за игру <b>'+madeThisGame+'</b>')+'</p>');
  action(available?'На кухню · '+available:'Кухня и запасы',()=>kitchen(),'primary');
  action('Играть ещё',()=>reset(),'secondary','redo');
@@ -1135,6 +1337,8 @@ function paint(now){
 }
 function snow(){cancelAnimationFrame(frameID);size();wipeFx();if(!reduced.matches)frameID=requestAnimationFrame(paint)}
 addEventListener('resize',size);
+addEventListener('resize',fitStock);
+document.fonts.ready.then(fitStock);
 if(reduced.addEventListener)reduced.addEventListener('change',snow);
 function loadImage(image,src){
  return new Promise((ok,fail)=>{image.onload=ok;image.onerror=fail;image.src=src})
