@@ -1,4 +1,4 @@
-@font-face{font-family:Snow;src:url('nunito.ttf') format('truetype');font-style:normal;font-weight:200 1000;font-display:swap}
+@font-face{font-family:Snow;src:url('nunito.woff2') format('woff2');font-style:normal;font-weight:200 1000;font-display:swap}
 :root{color-scheme:dark;--ff:Snow,"Trebuchet MS",Arial,sans-serif;--ice:#baeaff;--gold:#ffdf72;--board:max(300px,min(36.7vw,calc(76svh - 130px),564px))}
 *{box-sizing:border-box}
 html{min-height:100%;background:#081949}
@@ -1161,3 +1161,32 @@ body:has(.mascot-tale[data-side="0"]:not([hidden])) #companion1 .meme-chip,body:
 .scene .actor .person{filter:drop-shadow(-1px -2px 1px #ffd79535) drop-shadow(2px 3px 1px #090e4970)}
 .scene .actor.bear .person{filter:drop-shadow(1px -2px 1px #ffd79535) drop-shadow(-2px 3px 1px #090e4970)}
 .scene .actor .gift{filter:drop-shadow(0 10px 6px #2705205e)}
+
+/* Mobile: animate just the two faces in play, not 36 hidden 3D surfaces. */
+#preferences .performance{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 0 13px;color:#fff;text-align:left;font-size:15px;line-height:1.24;font-weight:900}
+.performance small{display:block;color:#bedaef;font-size:12px;line-height:1.4;font-weight:700}
+.performance i{width:43px;flex-shrink:0;height:25px;border:1px solid #80b0e6;border-radius:20px;background:#082359;position:relative}
+.performance i::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#eefaff;box-shadow:0 2px 3px #16225166}
+.performance[aria-checked=true] i{background:#ffcb54;border-color:#fff093}
+.performance[aria-checked=true] i::after{left:21px;background:#112e68}
+.tile:not(.open) .portrait canvas,.tile.open .ice-glints::before,.tile.open .ice-glints::after{animation:none}
+.lite #flakes,.lite .ice-glints{display:none}
+#rewardToast{z-index:19}
+.lite .flight{font-size:13px}
+.lite .scene .actor .ensemble,.lite .tile .portrait canvas,.lite .meme-chip,.lite .lucky::before,.lite .lucky::after,.lite #foyer .primary::after,
+.lite .tally :is(#showD,#showC)::after,.lite .tally :is(#showD,#showC) .dish,.lite .tally :is(#showD,#showC) .dish::after,
+.lite .payout>button::before,.lite .payout>button::after,.lite #rewardToast::before,.lite #rewardToast::after{animation:none}
+.lite .tally :is(#showD,#showC)::after,.lite .tally :is(#showD,#showC) .dish::after,.lite .payout>button::before,.lite .payout>button::after,.lite #rewardToast::before{display:none}
+.lite .scene .actor :is(.person,.gift,.gift *),.lite .dish,.lite .lucky,.lite .brand,.lite .flight,.lite .mascot-tale,.lite .meme-chip svg{filter:none!important}
+.lite dialog::backdrop{backdrop-filter:none;background:#031037d4}
+.lite .tile{perspective:none;transition:transform .1s;touch-action:manipulation}
+.lite .tile .turn,.lite .tile.open .turn{transform-style:flat;transform:none;transition:none}
+.lite .tile .portrait,.lite .tile .back{-webkit-backface-visibility:visible;backface-visibility:visible}
+.lite .tile .portrait,.lite .tile.open .back{transform:scaleX(0);visibility:hidden}
+.lite .tile.open .portrait,.lite .tile .back{transform:none;visibility:visible}
+@media (prefers-reduced-motion:no-preference){
+ .lite .tile .portrait,.lite .tile.open .back{transition:transform .095s ease-in,visibility 0s .095s}
+ .lite .tile.open .portrait,.lite .tile .back{transition:transform .13s ease-out .095s,visibility 0s .095s}
+ .lite .tile.hit{animation:light-pop .21s ease-in forwards}
+ @keyframes light-pop{33%{transform:scale(1.055)}100%{opacity:0;transform:scale(.3)}}
+}

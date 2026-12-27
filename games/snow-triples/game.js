@@ -3,6 +3,10 @@
 const $=s=>document.getElementById(s);
 const field=$('board'),dialog=$('modal'),audio=window.Chimes;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+// Touch phones start with a quiet scene. A manual choice survives reloads.
+const mobileDefault=matchMedia('(pointer:coarse), (max-width:760px)').matches||navigator.connection?.saveData;
+let lite=get('lite',mobileDefault?'on':'off')==='on';
+document.documentElement.classList.toggle('lite',lite);
 const PORTRAITS='faces.webp';
 const asset=new Image();
 const art=[
@@ -93,7 +97,8 @@ function cast(side,id,motion=false,loot=null){
   {offset:.72,translate:'0 .12%',rotate:(-dir*.3)+'deg'},
   {offset:1,translate:'0 0',rotate:'0deg'}
  ];
- actor.animate(loop.map(f=>({...f,easing:'ease-in-out'})),{id:'cheer',duration:655,iterations:2,delay:side*66});
+ actor.animate(loop.map(f=>({...f,easing:'ease-in-out'})),{id:'cheer',duration:655,iterations:lite?1:2,delay:side*66});
+ if(lite)return;
  // The hands and the box follow the body a beat later.
  const box=group.querySelector('.gift');
  box.animate([{translate:'0 0'},{translate:'0 -9px',offset:.46},{translate:'0 0'}],{duration:655,delay:side*66+78,iterations:2,easing:'ease-in-out'});
@@ -142,15 +147,24 @@ function celebrate(id,loot){
  for(const [i,actor] of actors.entries()){
   const b=actor.getBoundingClientRect();
   const x=b.left+b.width*(i?.23:.77),y=b.top+b.height*.36;
-  for(let k=0;k<7;k++){
+  for(let k=0;k<(lite?2:7);k++){
    const a=k*2.39,v=(.15+Math.random()*.49)*Math.min(290,b.width);
-   pieces.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.71-v,life:.46+Math.random()*.58,t:0,r:(.035+Math.random()*.04)*Math.min(245,b.width),spin:(Math.random()-.5)*8,angle:a,c:['#fff','#ffca41','#fded9f'][k%3],spark:true})
+   particle({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.71-v,life:.46+Math.random()*.58,t:0,r:(.035+Math.random()*.04)*Math.min(245,b.width),spin:(Math.random()-.5)*8,angle:a,c:['#fff','#ffca41','#fded9f'][k%3],spark:true})
   }
  }
 }
 
 // Baked 3D ornaments use the three original signs as textures.
 const svgDefs=document.querySelector('.icons defs');
+function setGiftQuality(){
+ for(const frame of document.querySelectorAll('.gift .resource')){
+  const type=frame.dataset.type;
+  // Skip seven alpha masks per pastry on small screens. Keep the same sprite.
+  frame.setAttribute('overflow',lite?'hidden':'visible');
+  frame.setAttribute('viewBox',lite?(Number(type)*887)+' 0 887 887':'0 0 887 887');
+  frame.firstElementChild.setAttribute('href',lite?'#treats':'#treat-model'+type)
+ }
+}
 function prepGifts(){
  const markup=`
  <linearGradient id="glint" x1="0%" y1="0%" x2="95%" y2="10%"><stop stop-color="#b4651c"/><stop offset=".18" stop-color="#ffdc73"/><stop offset=".33" stop-color="#fffdd5"/><stop offset=".54" stop-color="#f6ad2a"/><stop offset=".87" stop-color="#ffe889"/><stop offset="1" stop-color="#be6112"/></linearGradient>
@@ -200,6 +214,9 @@ function prepGifts(){
  }
 
 
+}
+function showOrnaments(){
+ if($('ornaments-0'))return;
  ['ornaments-0.webp','ornaments-1.webp'].forEach((src,i)=>{
   svgDefs.append(svgNode('image',{id:'ornaments-'+i,x:-20,y:-16,width:600,height:368,href:src}))
  })
@@ -248,12 +265,16 @@ function addGift(actor,id,side,loot){
     const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+') skewX('+skew+') scale(1 '+foreshorten+')'});
     const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size*.56,width:size,height:size,viewBox:'0 0 887 887',overflow:'visible'});
     frame.style.width=frame.style.height=size+'px';
-    frame.append(use('treat-model'+type));
+    if(lite){
+     frame.setAttribute('overflow','hidden');
+     frame.setAttribute('viewBox',(type*887)+' 0 887 887')
+    }
+    frame.append(use(lite?'treats':'treat-model'+type));
     pose.append(frame);
     pose.style.filter='drop-shadow(0 9px 5px #36101f8a)';
     root.append(pose);
 
-    if(!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
+    if(!lite&&!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
    })
  }
  root.append(use('boxfront'));
@@ -359,7 +380,10 @@ function makePortrait(i){
  return c
 }
 function copyPhoto(n,c){
- c.width=420;c.height=400;c.getContext('2d').drawImage(sprites[n],0,0);
+ const columns=mode==='duel'?4:boards[level][0];
+ const size=lite?Math.max(120,Math.min(360,Math.round(innerWidth*1.95/columns))):420;
+ c.width=size;c.height=Math.round(size*400/420);
+ c.getContext('2d').drawImage(sprites[n],0,0,c.width,c.height);
 }
 function get(key,initial){try{return localStorage.getItem('soyuzny.ny.v1.'+key)??initial}catch{return initial}}
 function save(key,v){try{localStorage.setItem('soyuzny.ny.v1.'+key,String(v))}catch{}}
@@ -520,8 +544,9 @@ function refresh(){
  tiles.forEach((b,i)=>{
   const chosen=selected===i,open=b.classList.contains('open');
   b.classList.toggle('selected',chosen);
-  b.setAttribute('aria-pressed',String(chosen));
-  b.setAttribute('aria-label',(i+1)+'. '+(b.disabled?'Пара собрана':(open?art[round[i]][0]:'Закрытый кубик')+(chosen?', выбран':'')))
+  if(b.getAttribute('aria-pressed')!==String(chosen))b.setAttribute('aria-pressed',String(chosen));
+  const label=(i+1)+'. '+(b.disabled?'Пара собрана':(open?art[round[i]][0]:'Закрытый кубик')+(chosen?', выбран':''));
+  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label)
  })
 }
 function clearHints(){
@@ -608,7 +633,17 @@ function finishLevel(silent=false){
   modal('between','Уровень '+(level+1)+' пройден!','star','<p>Награда за уровень</p>'+scores('+'+(wallet.d-previous.d),'+'+(wallet.c-previous.c))+
     '<p class="bank">Всего в копилке · '+wallet.d+' '+food('d')+' и '+wallet.c+' '+food('c')+'</p>'+
     '<p>Следующее поле <b>'+next.join(' × ')+'</b> · '+(next[0]*next[1]/2)+' '+nice(next[0]*next[1]/2,'пара','пары','пар')+'</p>');
-  action(level===lastPage-1?'На финальный уровень':'На уровень '+(level+2),()=>{run.levels.push([]);saveRun();enter()},'primary').id='nextLevel';
+  const nextFaces=decks[level+1];
+  ensureFaces(nextFaces).catch(()=>{}); // Warm while the reward sheet is visible; retry on demand.
+  const advance=action(level===lastPage-1?'На финальный уровень':'На уровень '+(level+2),async()=>{
+   if(advance.disabled)return;
+   advance.disabled=true;
+   try{await ensureFaces(nextFaces)}catch{
+    advance.textContent='Повторить загрузку уровня';advance.disabled=false;return
+   }
+   if(!advance.isConnected||screen!=='between')return;
+   run.levels.push([]);saveRun();enter()
+  },'primary');advance.id='nextLevel';
   showSheet();return
  }
  const saved=!!run.published;
@@ -625,8 +660,11 @@ function finishLevel(silent=false){
  if(online)action('В лобби',()=>lobby(),'linkbutton');
  action('Начать заново',start,'linkbutton','redo').id='newRun';showSheet()
 }
-function rules(){
+async function rules(){
  if(!canPlay())return;
+ const current=round;
+ try{await ensureFaces(decks[3])}catch{note('Не удалось загрузить героев. Нажмите ещё раз.');return}
+ if(current!==round||!canPlay())return;
  modal('rules','Как играть','snow','<p>Найдите две одинаковые эмоции. Через секунду первая карточка закроется, а галочка укажет на ваш выбор.</p>'+
  '<p>Пройдите семь полей от 2 × 2 до 6 × 6. У каждого героя своя награда за пару.</p><div class="heroes">'+
  heroes.map(([name,k,n],i)=>'<div><canvas aria-hidden="true" data-hero="'+i+'"></canvas><span>'+name+'</span><b>+'+n+'</b>'+food(k)+'</div>').join('')+
@@ -660,11 +698,22 @@ function top(list,key){
   seen.add(id);return true
  }).slice(0,50)
 }
+// Only retry reads and submissions keyed by the same runId.
+const delayNet=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function request(url,options={}){
+ for(let attempt=0;;attempt++){
+  try{return await requestOnce(url,options)}
+  catch(e){
+   if(attempt>=1||e.status<500&&e.status!==429)throw e;
+   await delayNet(550+Math.random()*950)
+  }
+ }
+}
+async function requestOnce(url,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
  try{
   const res=await fetch(url,{...options,signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-  if(!res.ok)throw Error('Status '+res.status);
+  if(!res.ok)throw Object.assign(Error('Status '+res.status),{status:res.status});
   return await res.json()
  }finally{clearTimeout(timer)}
 }
@@ -691,7 +740,7 @@ async function submitScore(){
    return
   }
  }else if(!local){$('saveNote').textContent='Сохранение в этом браузере отключено.';return}
- run.published=true;saveRun();leaders('d')
+ run.published=true;rankingCache.clear();saveRun();leaders('d')
 }
 function leaders(k){
  if(!run||locked||videoOpen||mode==='lobby'&&fetching)return;
@@ -704,6 +753,7 @@ function leaders(k){
  if(mode==='solo'&&lost.size===round.length&&run.published)action('Новая игра',start,'primary').id='newRun';
  action(mode==='lobby'?'В лобби':lost.size===round.length?'К итогам':'Вернуться к игре',hide,run.published?'secondary':'primary');showSheet();loadLeaders(k)
 }
+const rankingCache=new Map();
 async function loadLeaders(key){
  sortBy=key;
  const token=++requestSeq;
@@ -714,9 +764,10 @@ async function loadLeaders(key){
  if(online){
   $('ratingScope').textContent='Загружаем результаты…';$('results').replaceChildren();
   try{
-   const response=await request(api+'?sort='+key);
+   const hit=rankingCache.get(key);
+   const response=hit&&Date.now()-hit.at<4500?hit.response:await request(api+'?sort='+key);
    if(!Array.isArray(response.scores))throw Error('Invalid ranking');
-   list=response.scores;title='Все игроки · Топ-50'
+   rankingCache.set(key,{response,at:hit?.response===response?hit.at:Date.now()});list=response.scores;title='Все игроки · Топ-50'
   }catch{title='Сервер недоступен · результаты на устройстве'}
  }
  if(token!==requestSeq||screen!=='leaders')return;
@@ -768,6 +819,7 @@ const duelURL=new URL('/duel',api).href;
 const arena=document.querySelector('.arena'),foyer=$('foyer'),duelGrid=$('duelGrid'),arena2=$('duelArena');
 const codeInLink=()=>new URLSearchParams(location.hash.slice(1)).get('invite')||'';
 let mode='solo',snapshot=null,idlePoll,tickTimer,unlockTimer,queueStart,fetching=false,thinking=false;
+let retryAt=0,failures=0;
 let sequence=0,activeEvent=0,until=0,inviteCode='',lastReward=0,noticeTimer;
 const sessionKey='soyuzny.duel.id.v1',activeKey='soyuzny.duel.current.v1';
 let playerKey=memoRead('sessionStorage',sessionKey,null);
@@ -789,6 +841,7 @@ function announcePrize(k,qty,extra=''){
 function sceneMode(next){
  togglePrefs(false);tellTale.hide();
  mode=next;document.body.dataset.mode=next;
+ if(next==='solo'||next==='duel')showOrnaments();
  arena.hidden=mode!=='solo';foyer.hidden=!['lobby','wait'].includes(mode);
  arena2.hidden=mode!=='duel';$('matchIntro').hidden=mode==='wait';
  $('matchWaiting').hidden=mode!=='wait';
@@ -805,7 +858,7 @@ function solo(){
 }
 function clearNet(){
  sequence++;clearTimeout(idlePoll);clearInterval(tickTimer);clearTimeout(unlockTimer);
- thinking=fetching=false;activeEvent=0;snapshot=null;
+ thinking=fetching=false;activeEvent=0;snapshot=null;retryAt=failures=0;
  $('rewardToast').hidden=true;$('duelGrid').replaceChildren();$('duelGrid').classList.remove('myTurn');
  $('duelGrid').parentElement.hidden=false;
  const end=arena2.querySelector('.duelEnd');end.hidden=true;end.replaceChildren()
@@ -836,7 +889,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=glow20#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=scale21#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
@@ -845,17 +898,38 @@ async function rpc(op,params={}){
    referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:playerKey,...params})});
   const data=await result.json();
   if(!result.ok)throw Object.assign(Error(data.error||'Ошибка сервера'),{status:result.status});
+  if(op==='poll'&&data.same&&snapshot?.rev===data.rev&&params.room===snapshot.room){
+   const lockMs=Math.max(0,data.leftMs-30000);
+   return {...snapshot,lockMs,remaining:Math.ceil((data.leftMs-lockMs)/1000)}
+  }
   if(!['idle','waiting','playing','finished'].includes(data.state))throw Error('Bad state');
   return data
  }finally{clearTimeout(timeout)}
 }
 function later(ms){
  clearTimeout(idlePoll);
- idlePoll=setTimeout(()=>moveNet('poll'),ms??(mode==='wait'?1500:snapshot?.turn===snapshot?.me?2300:650))
+ // Split requests over time. Do not query during the reveal, or keep
+ // asking for our own actions. The deadline tick also respects retryAt.
+ if(ms==null){
+  const jitter=Math.random();
+  if(mode==='wait')ms=2200+1000*jitter;
+  else if(document.hidden)ms=6000+1800*jitter;
+  else if(snapshot.turn===snapshot.me)ms=9000+2000*jitter;
+  else ms=snapshot.lockMs+(snapshot.cards.some(v=>v!==null&&v>=0)?900+300*jitter:1500+500*jitter)
+ }
+ idlePoll=setTimeout(()=>moveNet('poll'),Math.max(ms,retryAt-Date.now()))
 }
 async function moveNet(op,params={}){
  const admission=['queue','join','create'].includes(op);
- if(op==='poll'&&fetching)return;
+ if(op==='poll'){
+  if(fetching||snapshot?.state==='finished')return;
+  if(Date.now()<retryAt){later(retryAt-Date.now());return}
+  if(snapshot?.state==='playing'&&snapshot.room)params={room:snapshot.room,since:snapshot.rev}
+ }
+ if((op==='leave'||op==='take')&&snapshot?.room){
+  params.room=snapshot.room;
+  if(op==='leave'&&snapshot.state==='waiting'){params.waitingOnly=true;params.rev=snapshot.rev}
+ }
  if(admission){
   const name=$('duelName').value.normalize('NFC').trim().replace(/ +/g,' ');
   if(!/^[\p{L}\p{M}\p{N} ._-]{1,22}$/u.test(name)||!/[\p{L}\p{N}]/u.test(name)){
@@ -868,10 +942,25 @@ async function moveNet(op,params={}){
  const seq=++sequence;clearTimeout(idlePoll);fetching=true;
  if(op==='take')thinking=true;
  try{
-  const s=await rpc(op,params);
+  // Load before admission so a slow initial fetch cannot cost a player their first turn.
+  if(admission||(op==='poll'&&mode==='lobby')){
+   await ensureFaces(decks[3]);if(seq!==sequence)return
+  }
+  let s;
+  try{s=await rpc(op,params)}
+  catch(err){
+   if(seq!==sequence||err.status<500&&err.status!==429)throw err;
+   // A lost response can mask a successful admission. Rejoin using the
+   // same key. A move with the same revision can only be applied once.
+   if(!admission&&op!=='take'&&op!=='leave')throw err;
+   await delayNet(460+Math.random()*950);
+   if(seq!==sequence)return;
+   s=await rpc(op,params)
+  }
   if(seq!==sequence)return;
   fetching=thinking=false;
-  if(op==='leave'&&s.state!=='finished'||s.state==='idle'){
+  failures=retryAt=0;
+  if(s.state==='idle'){
    memoWrite('sessionStorage',activeKey,false);lobby(op==='leave'?'':'Ожидание завершено. Можно начать снова.');return
   }
   if(admission&&location.hash)history.replaceState(null,'',location.pathname+location.search);
@@ -890,7 +979,9 @@ async function moveNet(op,params={}){
    memoWrite('sessionStorage',activeKey,false);lobby('Не удалось восстановить матч. Проверьте соединение.');return
   }
   if(admission){buttonsEnabled(true);$('matchNotice').textContent='Нет связи с сервером. Попробуйте ещё раз.';return}
-  $(mode==='wait'?'waitText':'duelLine').textContent='Восстанавливаем связь…';later(1700)
+  $(mode==='wait'?'waitText':'duelLine').textContent='Восстанавливаем связь…';
+  const pause=Math.min(8000,950*2**Math.min(4,failures++))*(.8+Math.random()*.4);
+  retryAt=Date.now()+pause;later(pause)
  }
 }
 function beginMatch(s){
@@ -916,8 +1007,8 @@ function beginMatch(s){
 function showClock(){
  if(mode!=='duel'||snapshot?.state!=='playing')return;
  const left=Math.max(0,Math.ceil((until-Date.now())/1000));
- $('seconds').textContent=left+' с';$('seconds').classList.toggle('urgent',left<=6);
- if(!left&&!fetching)moveNet('poll')
+ if($('seconds').textContent!==left+' с'){$('seconds').textContent=left+' с';$('seconds').classList.toggle('urgent',left<=6)}
+ if(!left&&!fetching&&Date.now()>=retryAt)moveNet('poll')
 }
 function renderBoard(s,event=null){
  const mine=s.turn===s.me&&s.state==='playing'&&!event;
@@ -1037,7 +1128,11 @@ function setupModes(){
 addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!screen&&mode==='duel'&&!e.defaultPrevented){e.preventDefault();resign()}
 });
-addEventListener('online',()=>{if((mode==='wait'||mode==='duel')&&!fetching&&snapshot?.state!=='finished')moveNet('poll')});
+function resumeNetwork(){
+ if((mode==='wait'||mode==='duel')&&!fetching&&snapshot?.state!=='finished')later(100+Math.random()*450)
+}
+addEventListener('online',resumeNetwork);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeNetwork()});
 
 // Show a burst on a real increment. The underlying score stays in its original element.
 ;(() => {
@@ -1074,7 +1169,7 @@ addEventListener('online',()=>{if((mode==='wait'||mode==='duel')&&!fetching&&sna
       {opacity:1,transform:'translateY(-.58em) scale(1)',offset:.72},
       {opacity:0,transform:'translateY(-1.25em) scale(.86)'}
     ],800,10,'+'+amount);
-    for (let n=0;n<6;n++) {
+    for (let n=0;n<(lite?0:6);n++) {
       const a = n*Math.PI/3-.87;
       const x = Math.cos(a)*2.12, y = Math.sin(a)*2.05;
       piece('spark',[
@@ -1449,6 +1544,7 @@ function updateMix(){
 }
 function sceneStyle(name,live=false){
  const classic=name==='classic';
+ if(classic)loadClassicFrame();
  document.body.classList.toggle('classic',classic);
  $('classic').setAttribute('aria-pressed',String(classic));$('tale').setAttribute('aria-pressed',String(!classic));
  if(live){
@@ -1456,7 +1552,12 @@ function sceneStyle(name,live=false){
   if(!reduced.matches)for(const layer of scene.querySelectorAll('.grove,.distant,.near'))layer.animate([{opacity:.44},{opacity:1}],{duration:380,easing:'ease-out'})
  }
 }
+function loadClassicFrame(){
+ const frame=$('winter-art');
+ if(!frame.hasAttribute('href'))frame.setAttribute('href',frame.dataset.src)
+}
 function togglePrefs(show){
+ if(show)loadClassicFrame();
  prefs.hidden=!show;settings.setAttribute('aria-expanded',String(show));
  if(show){window.Delivery?.close();tellTale.hide();prefs.scrollTop=0}
 }
@@ -1484,17 +1585,18 @@ function placeFriends(){
  }
 }
 function iceDust(x,y,n,base,star=false){
- if(reduced.matches||pieces.length>240)return;
+ if(reduced.matches||pieces.length>(lite?22:240))return;
+ if(lite)n=Math.min(9,n);
  for(let i=0;i<n;i++){
   const a=Math.random()*6.28, speed=40+Math.random()*170;
-  pieces.push({x:x+Math.cos(a)*7,y:y+Math.sin(a)*7,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-(star?70:180),t:0,life:.5+Math.random()*.75,r:2+Math.random()*(star?7:4),spark:i%4!==1,spin:(Math.random()-.5)*8,angle:a,c:['#fff',base,'#fff8cd','#b9efff'][i%4]})
+  particle({x:x+Math.cos(a)*7,y:y+Math.sin(a)*7,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-(star?70:180),t:0,life:.5+Math.random()*.75,r:2+Math.random()*(star?7:4),spark:i%4!==1,spin:(Math.random()-.5)*8,angle:a,c:['#fff',base,'#fff8cd','#b9efff'][i%4]})
  }
 }
 // The same 18-second alpha master as the holiday site, without the empty broadcast canvas.
 function setupLogo(){
  const logo=$('brandLoop'),still=$('brandStill'),webp=$('brandWebp');
  let fallback=false,checked=false,ticket=0;
- const allow=()=>!reduced.matches&&!document.hidden;
+ const allow=()=>!lite&&!reduced.matches&&!document.hidden;
  const show=el=>{for(const node of [logo,still,webp])node.hidden=node!==el};
  function alternate(){
   fallback=true;logo.pause();show(still);
@@ -1528,6 +1630,14 @@ function setupLogo(){
   logo.play().catch(err=>{if(stamp===ticket&&err.name!=='AbortError')alternate()});
  }
  reduced.addEventListener?.('change',sync);document.addEventListener('visibilitychange',sync);
+ const quality=$('lightMode');
+ quality.setAttribute('aria-checked',String(lite));
+ quality.onclick=()=>{
+  lite=!lite;save('lite',lite?'on':'off');
+  document.documentElement.classList.toggle('lite',lite);
+  quality.setAttribute('aria-checked',String(lite));
+  setGiftQuality();snow();sync();
+ };
  addEventListener('pageshow',sync);sync()
 }
 
@@ -1574,7 +1684,7 @@ function setupScene(){
  addEventListener('pageshow',updateMix);
  addEventListener('pagehide',()=>{
   audio.mix(false,0,0,0,true);
-  if(mode==='wait'&&!snapshot?.invite)fetch(duelURL,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',key:playerKey})}).catch(()=>{})
+  if(mode==='wait'&&snapshot?.room&&!snapshot.invite)fetch(duelURL,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',key:playerKey,waitingOnly:true,room:snapshot.room,rev:snapshot.rev})}).catch(()=>{})
  });
  const unlock=e=>{if(e.isTrusted&&!e.target.closest?.('#sound,#toggleMusic'))updateMix()};
  document.addEventListener('pointerdown',unlock,{capture:true,once:true});
@@ -1596,7 +1706,7 @@ function depth(x=0,y=0){
 }
 let queued=0;
 addEventListener('pointermove',ev=>{
- if(reduced.matches||!hover.matches||screen||ev.pointerType!=='mouse')return;
+ if(lite||reduced.matches||!hover.matches||screen||ev.pointerType!=='mouse')return;
  cancelAnimationFrame(queued);
  queued=requestAnimationFrame(()=>depth(1-2*ev.clientX/innerWidth,1-2*ev.clientY/innerHeight))
 },{passive:true});
@@ -1605,32 +1715,38 @@ addEventListener('resize',()=>depth(),{passive:true});
 const sky=$('flakes').getContext('2d'),fx=$('effects').getContext('2d');
 let flakes=[],pieces=[],w,h,prevT=0,frameID=0,dirty=false;
 function size(){
- w=innerWidth;h=innerHeight;const d=Math.min(1.6,devicePixelRatio||1);
+ w=innerWidth;h=innerHeight;const d=lite?1:Math.min(1.6,devicePixelRatio||1);
  for(const ctx of [sky,fx]){
-  ctx.canvas.width=Math.round(w*d);ctx.canvas.height=Math.round(h*d);
+  ctx.canvas.width=lite&&ctx===sky?1:Math.round(w*d);ctx.canvas.height=lite&&ctx===sky?1:Math.round(h*d);
   ctx.setTransform(d,0,0,d,0,0)
  }
- flakes=Array.from({length:Math.min(135,Math.ceil(w*h/13500))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.75+.65,v:Math.random()*24+15,p:Math.random()*7}));
+ flakes=lite?[]:Array.from({length:Math.min(135,Math.ceil(w*h/13500))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.75+.65,v:Math.random()*24+15,p:Math.random()*7}));
 }
 function wipeFx(){pieces=[];fx.clearRect(0,0,w,h);dirty=false}
 function burst(b,color){
  if(reduced.matches)return;
  const box=b.getBoundingClientRect(),x=box.x+box.width/2,y=box.y+box.height/2;
- for(let j=0;j<12;j++){
+ for(let j=0;j<(lite?5:12);j++){
    const a=j*2.4,v=box.width*(.42+Math.random()*1.65),d=box.width*.13;
-   pieces.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,life:.36+Math.random()*.32,t:0,r:(.035+Math.random()*.067)*box.width,spin:(Math.random()-.5)*17,angle:a,c:['#fff',color,'#ffec82','#a5edff'][j%4],spark:j%3===0})
+   particle({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,vx:Math.cos(a)*v,vy:Math.sin(a)*v-70,life:.36+Math.random()*.32,t:0,r:(.035+Math.random()*.067)*box.width,spin:(Math.random()-.5)*17,angle:a,c:['#fff',color,'#ffec82','#a5edff'][j%4],spark:j%3===0})
  }
 }
 function plus(amt){
  if(reduced.matches)return;
  const b=field.getBoundingClientRect();
- pieces.push({label:'+'+amt,x:b.x+b.width/2,y:b.y+b.height*.48,life:.72,t:0,vy:-98,vx:0,r:b.width*.063})
+ particle({label:'+'+amt,x:b.x+b.width/2,y:b.y+b.height*.48,life:.72,t:0,vy:-98,vx:0,r:b.width*.063})
+}
+function particle(p){
+ pieces.push(p);
+ if(!frameID&&!reduced.matches&&!document.hidden)frameID=requestAnimationFrame(paint)
 }
 function paint(now){
+ frameID=0;
+ if(document.hidden||reduced.matches)return;
  const dt=Math.max(0,Math.min(.075,(now-prevT)/1000));
- if((!screen||pieces.length)&&dt>=.03&&!reduced.matches){
+ if((!screen||pieces.length||dirty)&&dt>=.03){
   prevT=now;
-  sky.clearRect(0,0,w,h);sky.fillStyle='#edfcff';
+  if(!lite){sky.clearRect(0,0,w,h);sky.fillStyle='#edfcff'}
   for(const a of flakes){
    a.y+=a.v*dt;a.x+=Math.sin(a.y/65+a.p)*dt*14;
    if(a.y>h+3){a.y=-3;a.x=Math.random()*w}
@@ -1657,19 +1773,47 @@ function paint(now){
   }
   if(pieces.length)pieces=pieces.filter(p=>p.t<p.life)
  }
- if(!reduced.matches)frameID=requestAnimationFrame(paint)
+ if(!lite||pieces.length||dirty)frameID=requestAnimationFrame(paint)
 }
-function snow(){cancelAnimationFrame(frameID);size();wipeFx();if(!reduced.matches)frameID=requestAnimationFrame(paint)}
+function snow(){
+ cancelAnimationFrame(frameID);frameID=0;size();wipeFx();
+ if(!lite&&!document.hidden&&!reduced.matches)frameID=requestAnimationFrame(paint)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){cancelAnimationFrame(frameID);frameID=0;wipeFx()}
+ else if(!lite&&!reduced.matches&&!frameID)frameID=requestAnimationFrame(paint)
+});
 addEventListener('resize',size);
 
 if(reduced.addEventListener)reduced.addEventListener('change',snow);
 function loadImage(image,src){
  return new Promise((ok,fail)=>{image.onload=ok;image.onerror=fail;image.src=src})
 }
-Promise.all([loadImage(asset,PORTRAITS),...atlas.map((im,i)=>loadImage(im,sheetURLs[i]))]).then(()=>{
- prepGifts();for(let i=0;i<art.length;i++)sprites.push(makePortrait(i));
+// A board is never exposed until both its portraits and side characters are available.
+const loadingSheets=new Map();
+function needSheet(i){
+ if(!loadingSheets.has(i)){
+  const job=loadImage(atlas[i],sheetURLs[i]).then(()=>{
+   for(let id=8;id<art.length;id++)if(art[id][4]===i)sprites[id]=makePortrait(id)
+  }).catch(err=>{loadingSheets.delete(i);throw err});
+  loadingSheets.set(i,job)
+ }
+ return loadingSheets.get(i)
+}
+function ensureFaces(ids){
+ const needed=new Set([4]); // The two hosts and their winter reactions.
+ for(const id of ids){
+  if(id>=8)needed.add(art[id][4]);
+  if(id===8||id===9)needed.add(5); // Full-size stork and fox.
+  if(species[id]===5){needed.add(1);needed.add(3)} // All three manul reactions.
+ }
+ return Promise.all(Array.from(needed,needSheet))
+}
+const restoredDeck=decks[memoRead('sessionStorage',resumeKey,null)?.levels?.length-1]||decks[0];
+Promise.all([loadImage(asset,PORTRAITS),ensureFaces(restoredDeck)]).then(()=>{
+ prepGifts();for(let i=0;i<8;i++)sprites[i]=makePortrait(i);
  changeSound();snow();restore();
- setupModes();setupScene();setupLogo();
+ setupModes();if(mode==='solo')showOrnaments();setupScene();setupLogo();
  addEventListener('hashchange',()=>{if(mode==='wait'||mode==='duel'||locked)return;if(codeInLink())lobby('',codeInLink());else if(location.hash==='#leaders')leaders('d')})
 }).catch(err=>{console.error(err);$('tip').textContent='Не удалось загрузить игру. Обновите страницу.'});
 })();

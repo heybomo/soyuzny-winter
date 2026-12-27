@@ -110,7 +110,7 @@ const json=(result,status=200)=>new Response(JSON.stringify(result),{status,head
 }});
 async function readGame(request){
  if(!request.body||Number(request.headers.get('content-length'))>32768)throw new BadRequest(413,'Неверный размер партии');
- const stream=request.body.getReader(),data=new Uint8Array(32768);
+ const stream=request.body.getReader(),data=new Uint8Array(new URL(request.url).pathname==='/duel'?1024:32768);
  let size=0;
  while(true){
   const {done,value}=await stream.read();if(done)break;
@@ -132,7 +132,7 @@ function duelView(r,key,now){
  if(stale)return {state:'idle',me:0,turn:0,rev:0,names:['',''],remaining:0,lockMs:0,
    cards:Array(16).fill(null),pairs:[0,0],scores:[{d:0,c:0},{d:0,c:0}]};
  const {cards,scores,pairs,event,lock}=JSON.parse(r.board);
- const out={state:r.state,names:[r.name_a,r.name_b],me:r.a===key?0:1,turn:r.turn,rev:r.rev,
+ const out={state:r.state,room:r.id,names:[r.name_a,r.name_b],me:r.a===key?0:1,turn:r.turn,rev:r.rev,
    cards,scores,pairs,lockMs:Math.max(0,lock-now),
    remaining:r.state==='finished'?0:Math.max(0,Math.ceil((r.deadline-Math.max(now,lock))/1000))};
  if(event)out.event=event;
@@ -209,10 +209,19 @@ function duelFlip(r,cell,now){
 }
 
 async function duelStep(db,p,key){
- let r=await duelFind(db,key).first();
+ // Room numbers are only routing hints. Check membership on every lookup.
+ // A waiting room receives a new id on admission. Fall back to the latest
+ // membership if it moved or the client is reconnecting.
+ let r;
+ if(Number.isSafeInteger(p.room)&&p.room>0){
+   r=await db.prepare("SELECT * FROM duel_rooms WHERE id=? AND (a=? OR b=?) AND state IN ('playing','waiting')").bind(p.room,key,key).first();
+ }
+ if(!r)r=await duelFind(db,key).first();
  for(let tries=0;r&&tries<4;tries++){
    const now=Date.now(), me=r.a===key?0:1;
    if(r.state==='idle'||r.state==='finished')break;
+   if((p.op==='take'||p.op==='leave')&&p.room!==undefined&&p.room!==r.id)break;
+   if(p.op==='leave'&&p.waitingOnly&&(r.state!=='waiting'||p.rev!==r.rev))break;
    const prior=r.rev;
    if(r.state==='playing'&&r.deadline<=now){
      r.state='finished';r.winner=1-r.turn;r.reason='timeout';r.rev++
@@ -257,10 +266,32 @@ async function duelRequest(request,env){
    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.key));
    const key=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
    const r=enter?await duelEnter(env.DB,p,key,Date.now()):await duelStep(env.DB,p,key);
-   return json(duelView(r,key,Date.now()))
+   const stamp=Date.now();
+   if(p.op==='poll'&&r?.state==='playing'&&p.room===r.id&&p.since===r.rev&&r.deadline>stamp){
+     return json({same:true,rev:r.rev,leftMs:r.deadline-stamp})
+   }
+   return json(duelView(r,key,stamp))
  }catch(e){
    return e instanceof BadRequest?json({error:e.message},e.status):json({error:'Дуэль пока недоступна.'},503)
  }
+}
+
+// Only finished public leaderboards live in the isolate cache. Never retain
+// request data, D1 promises, session keys or private room state between requests.
+const leaders=new Map();
+async function ranking(db,k){
+ const hit=leaders.get(k);
+ if(hit&&Date.now()-hit.at<3000)return hit.data;
+ const order=(k==='c'?'c DESC, d DESC':'d DESC, c DESC')+', moves, at, run_id';
+ // Walk the global ranking index in order. The per-player index selects
+ // the best attempt, with exactly the same deterministic tie-break as before.
+ const sql='SELECT name,d,c,moves FROM scores AS s INDEXED BY scores_rank_'+k+
+  ' WHERE s.run_id=(SELECT t.run_id FROM scores AS t WHERE t.player=s.player ORDER BY '+order+' LIMIT 1)'+
+  ' ORDER BY '+order+' LIMIT 50';
+ const {results}=await db.prepare(sql).all();
+ const data={scores:results};
+ leaders.set(k,{at:Date.now(),data});
+ return data
 }
 
 export default {
@@ -274,10 +305,8 @@ export default {
   if(url.pathname==='/duel')return await duelRequest(request,env);
   try{
    if(request.method==='GET'){
-    const order=url.searchParams.get('sort')==='c'?'c DESC, d DESC':'d DESC, c DESC';
-    const sql='SELECT name,d,c,moves FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY player ORDER BY '+order+', moves, at, run_id) AS rn FROM scores) WHERE rn=1 ORDER BY '+order+',moves,at,run_id LIMIT 50';
-    const {results}=await env.DB.prepare(sql).all();
-    return json({scores:results})
+    const sort=url.searchParams.get('sort')==='c'?'c':'d';
+    return json(await ranking(env.DB,sort))
    }
    if(request.method!=='POST')return json({error:'Method not allowed'},405);
    if(request.headers.get('Content-Type')?.split(';')[0]!=='application/json')return json({error:'Expected JSON'},415);
@@ -290,6 +319,7 @@ export default {
    ]);
    const score=saved.results[0];
    if(score.name!==name||score.c!==c||score.d!==d||score.moves!==moves)return json({error:'Этот результат уже опубликован.'},409);
+   leaders.clear();
    return json({score})
   }catch(e){
    return e instanceof BadRequest?json({error:e.message},e.status):json({error:'Рейтинг пока недоступен.'},503)

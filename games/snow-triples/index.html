@@ -28,9 +28,9 @@
 <meta itemprop="image" content="https://heybomo.github.io/soyuzny-winter/games/snow-triples/soyuzny-pairs-20.jpg">
 <link rel="image_src" href="https://heybomo.github.io/soyuzny-winter/games/snow-triples/soyuzny-pairs-20.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230064ce'/%3E%3Cpath d='M32 6v52M9 19l46 26M9 45l46-26M24 13l8 7 8-7M24 51l8-7 8 7' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=glow20">
-<link rel="stylesheet" href="delivery.css?v=glow20">
-<link rel="stylesheet" href="videos.css?v=glow20">
+<link rel="stylesheet" href="game.css?v=scale21">
+<link rel="stylesheet" href="delivery.css?v=scale21">
+<link rel="stylesheet" href="videos.css?v=scale21">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -49,7 +49,7 @@
 <symbol id="i-share" viewBox="0 0 24 24"><path d="m4 12 15-8-3 16-6-4-2 4v-5l7-7-8 6z" fill="none"/></symbol>
 <symbol id="i-live" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" fill="currentColor"/></symbol>
 <image id="treats" href="currency-18.webp" width="1774" height="887"/>
-<image id="winter-art" href="night.webp" width="1672" height="941"/>
+<image id="winter-art" data-src="night.webp" width="1672" height="941"/>
 <clipPath id="evergreen-left"><path d="M0 712Q18 714 27 730L19 727 30 743 41 752Q55 736 76 730L74 734Q105 717 115 748L103 750 114 758 108 758 113 765 100 774Q155 755 175 795Q219 792 257 830Q309 807 331 850L322 856 331 867Q383 857 430 885Q506 872 618 922Q700 908 799 937L847 941H0Z"/></clipPath>
 <clipPath id="evergreen-right"><path d="M980 941Q1084 914 1132 891Q1192 870 1256 884Q1285 864 1334 856Q1364 792 1446 829Q1484 815 1516 829L1511 812 1472 808Q1470 780 1512 766L1545 758Q1583 730 1623 755L1609 733Q1611 695 1672 721V941Z"/></clipPath>
 </defs></svg>
@@ -86,6 +86,7 @@
   <button id="tale" aria-pressed="true"><i></i>Сказка</button>
   <button id="classic" aria-pressed="false"><i></i>Классика</button>
  </div>
+ <button type="button" class="performance" id="lightMode" role="switch" aria-checked="false"><span>Лёгкий режим<small>Меньше фоновых эффектов</small></span><i aria-hidden="true"></i></button>
  <div class="mixHead"><button id="toggleMusic" aria-pressed="false"><svg><use href="#i-muted"/></svg><span>Включить звук</span></button></div>
  <label>Музыка<input type="range" min="0" max="100" step="1" id="musicVol"><output for="musicVol"></output></label>
  <label>Зимний лес<input type="range" min="0" max="100" step="1" id="forestVol"><output for="forestVol"></output></label>
@@ -176,8 +177,8 @@
  </div>
 </dialog>
 <noscript>Для игры включите JavaScript в браузере.</noscript>
-<script src="sound.js?v=glow20"></script>
-<script src="delivery.js?v=glow20"></script>
-<script src="videos.js?v=glow20"></script>
-<script src="game.js?v=glow20"></script>
+<script src="sound.js?v=scale21"></script>
+<script src="delivery.js?v=scale21"></script>
+<script src="videos.js?v=scale21"></script>
+<script src="game.js?v=scale21"></script>
 </body></html>
