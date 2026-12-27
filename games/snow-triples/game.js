@@ -201,6 +201,11 @@ function addGift(actor,id,side,loot){
   pile.style.filter='drop-shadow(0 6px 5px #2606216b)';
   root.append(pile);
  }else{
+   // Burgundy tray under the illustrated treats, tucked behind the paws.
+   const tray=svgNode('g',{class:'treat-tray'});
+   tray.innerHTML='<path d="M22 296L47 211Q52 193 78 189Q264 160 484 189Q511 192 515 211L539 296Z" fill="#70112b" stroke="#551329" stroke-width="6"/>'+
+    '<path d="M28 293L53 212Q55 201 78 196Q264 167 484 196Q503 198 509 212L533 293" fill="none" stroke="#ffce6c" stroke-width="5"/>';
+   root.append(tray);
    const items=Array(loot.qty).fill(loot.type);
    const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]],
    [[185,111,205,-13],[370,111,205,8],[154,222,228,-10],[406,213,218,12]],
@@ -208,10 +213,10 @@ function addGift(actor,id,side,loot){
     [[129,110,175,-14],[280,95,183,6],[434,110,175,8],[110,223,181,-8],[278,220,196,2],[450,220,182,14]],
     [[129,92,162,-14],[280,81,172,6],[434,92,162,8],[76,218,162,-8],[211,213,167,2],[352,217,167,-6],[484,215,164,14]]][items.length];
    items.forEach((type,j)=>{
-    const [x,y,size,tilt]=layout[j];
+    const [x,y,d,tilt]=layout[j],size=d*1.04;
     const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+')'});
     const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size/2,width:size,height:size,viewBox:(type*887)+' 0 887 887',overflow:'hidden'});
-    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:'#treats'}));pose.append(frame);root.append(pose);
+    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:'#treats'}));pose.append(frame);pose.style.filter='drop-shadow(0 5px 1.5px #42130761)';root.append(pose);
     if(!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
    })
  }
@@ -792,7 +797,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=meme17#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=art18#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);

@@ -15,7 +15,7 @@ svg{display:block;width:1.35em;height:1.35em;fill:none;stroke:currentColor;strok
 
 
 #flakes{z-index:-1}#effects{z-index:5}
-header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:clamp(16px,2.4vw,36px) clamp(17px,3vw,48px);padding-top:max(clamp(16px,2.4vw,36px),env(safe-area-inset-top));z-index:3;pointer-events:none;background:linear-gradient(90deg,#00103938,transparent 25%,transparent 75%,#00103938);mask-image:none}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:clamp(16px,2.4vw,36px) clamp(17px,3vw,48px);padding-top:max(clamp(16px,2.4vw,36px),env(safe-area-inset-top));z-index:3;pointer-events:none;background:transparent}
 header>*{pointer-events:auto}
 .brand{filter:drop-shadow(0 2px 6px #000b);display:block;position:relative}
 .brand img{width:clamp(145px,14.4vw,233px);display:block;height:auto}
@@ -242,7 +242,7 @@ h2{font-size:clamp(28px,4vw,37px)}
 .cheer:after{content:'';position:absolute;top:100%;left:44%;border:solid transparent;border-width:11px 9px 0;border-top-color:#fff9de}
 @media(max-aspect-ratio:4/5){.cheer{display:none}}
 
-:root{--food:url('awards.webp')}
+:root{--food:url('currency-18.webp')}
 .dish{display:inline-block;width:2em;height:2em;flex:none;background:var(--food) left center/200% 100% no-repeat;filter:drop-shadow(0 2px 2px #00133e77)}
 .dish.food-c{background-position:right center}
 /* One identical frozen mark. Phase is determined only by board coordinates. */
@@ -1126,4 +1126,29 @@ body:has(.mascot-tale[data-side="0"]:not([hidden])) #companion1 .meme-chip,body:
 }
 @media(max-height:700px) and (min-aspect-ratio:4/5){
  body:is([data-mode="lobby"],[data-mode="wait"]) #foyer{z-index:2}
+}
+
+/* Keep the counter and board in place. The two illustrations overhang the rim. */
+.tally {
+  --cash-coin: min(4.08em, calc(var(--board) * .157), calc(var(--cash-height) + 2.15svh));
+  --cash-gap: calc((var(--cash-height) - var(--cash-coin)) * .5);
+}
+.tally :is(#showD,#showC) .dish {
+  width: var(--cash-coin);
+  height: var(--cash-coin);
+  top: calc((100% - var(--cash-coin)) / 2);
+  left: var(--cash-gap);
+  z-index: 1;
+  filter: drop-shadow(0 2px 1px var(--cash-dark));
+}
+.tally :is(#showD,#showC)::before {
+  box-shadow: 0 2px 3px #140b3566, 0 0 .45em var(--cash-glow);
+  background: linear-gradient(160deg, var(--cash-light),var(--cash-rim) 24%,var(--cash-rim-low) 68%,var(--cash-rim));
+}
+.tally :is(#showD,#showC) .dish::after {right: .18em; top: .1em}
+@media(min-aspect-ratio:4/5) and (max-height:640px) {
+  .tally {--cash-coin:min(3.75em,calc(var(--board)*.149),calc(var(--cash-height) + 1.7svh))}
+}
+@media(min-aspect-ratio:4/5) and (max-height:355px) {
+  .tally {--cash-coin:min(2.85em,calc(var(--board)*.151))}
 }
