@@ -170,6 +170,35 @@ function prepGifts(){
  <rect x="259" y="316" width="43" height="35" rx="12" fill="url(#glint)" stroke="#96360f" stroke-width="3"/></g>
  `;
  svgDefs.insertAdjacentHTML('beforeend',markup);
+ // Each edge follows the alpha of the original drawing, including the radial slot.
+ svgDefs.insertAdjacentHTML('beforeend',`
+   <linearGradient id="warmRim" x1="0%" x2="95%" y1="0%" y2="10%">
+    <stop stop-color="#6c2208"/><stop offset=".14" stop-color="#c8580d"/>
+    <stop offset=".31" stop-color="#ffb332"/><stop offset=".64" stop-color="#b54204"/><stop offset="1" stop-color="#692011"/>
+   </linearGradient>
+   <linearGradient id="gingerRim" x1="0%" x2="95%" y1="0%" y2="10%">
+    <stop stop-color="#38140c"/><stop offset=".2" stop-color="#8f3010"/>
+    <stop offset=".35" stop-color="#c46629"/><stop offset=".64" stop-color="#7f2a0a"/><stop offset="1" stop-color="#431105"/>
+   </linearGradient>
+   <linearGradient id="pastryLight" x1="29%" x2="73%" y1="0%" y2="100%">
+    <stop stop-color="#fff5c3" stop-opacity=".47"/><stop offset=".31" stop-color="#ffecb3" stop-opacity=".06"/>
+    <stop offset=".55" stop-color="#764010" stop-opacity=".02"/><stop offset="1" stop-color="#5a1500" stop-opacity=".27"/>
+   </linearGradient>`);
+ for(const t of [0,1]){
+  const mask=svgNode('mask',{id:'crust'+t,maskUnits:'userSpaceOnUse',x:0,y:0,width:887,height:887,style:'mask-type:alpha'});
+  mask.append(svgNode('use',{href:'#treats',x:-t*887}));
+  const face=svgNode('g',{id:'baked'+t,mask:'url(#crust'+t+')'});
+  face.append(svgNode('use',{href:'#treats',x:-t*887}),svgNode('rect',{width:887,height:887,fill:'url(#pastryLight)'}));
+  const edge=svgNode('rect',{id:'breadth'+t,width:887,height:887,mask:'url(#crust'+t+')'});
+  const model=svgNode('g',{id:'treat-model'+t});
+  const surface=t?'url(#gingerRim)':'url(#warmRim)';
+  for(const z of [89,76,58,40,22,6]){
+   model.append(svgNode('use',{href:'#breadth'+t,x:z*.135,y:z,fill:z===89?'#3c1408':surface}));
+  }
+  model.append(svgNode('use',{href:'#baked'+t}));
+  svgDefs.append(mask,edge,face,model);
+ }
+
 
  ['ornaments-0.webp','ornaments-1.webp'].forEach((src,i)=>{
   svgDefs.append(svgNode('image',{id:'ornaments-'+i,x:-20,y:-16,width:600,height:368,href:src}))
@@ -214,9 +243,16 @@ function addGift(actor,id,side,loot){
     [[129,92,162,-14],[280,81,172,6],[434,92,162,8],[76,218,162,-8],[211,213,167,2],[352,217,167,-6],[484,215,164,14]]][items.length];
    items.forEach((type,j)=>{
     const [x,y,d,tilt]=layout[j],size=d*1.04;
-    const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+')'});
-    const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size/2,width:size,height:size,viewBox:(type*887)+' 0 887 887',overflow:'hidden'});
-    frame.style.width=frame.style.height=size+'px';frame.append(svgNode('use',{href:'#treats'}));pose.append(frame);pose.style.filter='drop-shadow(0 5px 1.5px #42130761)';root.append(pose);
+    const skew=(x-280)/48;
+    const foreshorten=(y>164?.81:.88)+(j%2?.014:-.014);
+    const pose=svgNode('g',{transform:'translate('+x+' '+y+') rotate('+tilt+') skewX('+skew+') scale(1 '+foreshorten+')'});
+    const frame=svgNode('svg',{class:'resource','data-type':type,x:-size/2,y:-size*.56,width:size,height:size,viewBox:'0 0 887 887',overflow:'visible'});
+    frame.style.width=frame.style.height=size+'px';
+    frame.append(use('treat-model'+type));
+    pose.append(frame);
+    pose.style.filter='drop-shadow(0 9px 5px #36101f8a)';
+    root.append(pose);
+
     if(!reduced.matches)pose.animate([{translate:'0 36px',opacity:.1},{translate:'0 -8px',offset:.63,opacity:1},{translate:'0 0',opacity:1}],{duration:380,delay:60*j,fill:'backwards',easing:'ease-out'})
    })
  }
@@ -800,7 +836,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=box19#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=glow20#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
@@ -1098,7 +1134,7 @@ const mascotStories = (() => {
     ],
     [
       ["Ваш заказ уже в пути","Курьер зимует в Египте."],
-      ["Доставка до двери","Откройте окно. Я у двери сверху."],
+      ["Я у вашей двери","Откройте окно. Я этажом выше."],
       ["Кто-то открыл сметану","Рейс на юг разворачивается."],
       ["Моя вторая нога","Уже в очереди за добавкой."],
       ["«Доставим драники в любое место»","Кто заказал на девятую ёлку?!"],
@@ -1107,7 +1143,7 @@ const mascotStories = (() => {
       ["История поиска аиста","Как положить драник в клюв и не съесть"],
       ["Везу вам 10 драников","Осталось 9 минут. И 8 драников."],
       ["«У вас есть щипцы?»","У меня базовая комплектация."],
-      ["А можно всех посмотреть?","Нет. У вас доставка драников, а не кастинг."],
+      ["А можно всех посмотреть?","Вы драники заказали или кастинг?"],
       ["Мама, я в телевизоре!","Аист, слезь с антенны. Драники стынут."]
     ],
     [
@@ -1130,7 +1166,7 @@ const mascotStories = (() => {
       ["«Взбивайте яйцо минуту»","Я закончил. Миска ещё крутится."],
       ["Морковка в рецепт не входит?","Фух. А я её уже съел."],
       ["Поварской колпак для зайца","Пришёл. С двумя рукавами."],
-      ["Я никуда не тороплюсь","Просто обогнал собственную доставку."],
+      ["Я никуда не тороплюсь","Просто обогнал курьера. В обе стороны."],
       ["Посадил укроп","Ну? Ну?! Ладно, сбегаю в магазин."],
       ["Лёгкий перекус на бегу","Три круга вокруг сковородки."],
       ["«Дайте драникам остыть»","Уши включены. Турборежим."],
@@ -1158,7 +1194,7 @@ const mascotStories = (() => {
       ["Я замёл все следы на снегу","Про муку забыл."],
       ["Я в горах. «Кому пряник?»","Эхо. «Мне! Мне! Мне!»"],
       ["Рецепт — мука горкой","Я уже на вершине. Что дальше?"],
-      ["Доставка в горах бесплатная","Если вы снизу. Ловите!"],
+      ["Пряники с горы — бесплатно!","Если вы снизу. Ловите!"],
       ["«Не трогай, это на Новый год»","Я просто проверяю, какой сейчас год."],
       ["Следов не оставил","Корица сдала меня с потрохами."],
       ["На прянике шесть лучей","Было шесть. Теперь пять."],

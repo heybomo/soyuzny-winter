@@ -1152,3 +1152,12 @@ body:has(.mascot-tale[data-side="0"]:not([hidden])) #companion1 .meme-chip,body:
 @media(min-aspect-ratio:4/5) and (max-height:355px) {
   .tally {--cash-coin:min(2.85em,calc(var(--board)*.151))}
 }
+
+/* Contour and contact shadows leave the printed faces of the counters clear. */
+.tally :is(#showD,#showC) .dish {
+  filter:drop-shadow(0 1px 0 var(--cash-rim-low)) drop-shadow(0 1px 0 var(--cash-dark)) drop-shadow(0 2px 2px #2006366b)
+}
+.tally :is(#showD,#showC)::before{background:linear-gradient(155deg,var(--cash-light),var(--cash-rim) 28%,var(--cash-rim-low) 69%,var(--cash-dark))}
+.scene .actor .person{filter:drop-shadow(-1px -2px 1px #ffd79535) drop-shadow(2px 3px 1px #090e4970)}
+.scene .actor.bear .person{filter:drop-shadow(1px -2px 1px #ffd79535) drop-shadow(-2px 3px 1px #090e4970)}
+.scene .actor .gift{filter:drop-shadow(0 10px 6px #2705205e)}
