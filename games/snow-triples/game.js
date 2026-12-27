@@ -541,7 +541,7 @@ function pick(i){
  },reduced.matches?60:430)
 }
 function closeSheet(){
- requestSeq++;screen='';if(dialog.open)dialog.close()
+ window.Delivery?.close();requestSeq++;screen='';if(dialog.open)dialog.close()
 }
 function modal(which,title,icon,content){
  window.Delivery?.close();clearHints();
@@ -553,7 +553,8 @@ function modal(which,title,icon,content){
 }
 function showSheet(){
  if(!dialog.open)dialog.showModal();
- dialog.querySelector('.modalContent').scrollTop=0;actions.firstElementChild?.focus({preventScroll:true})
+ dialog.querySelector('.modalContent').scrollTop=0;actions.firstElementChild?.focus({preventScroll:true});
+ window.Delivery?.bindRewards(body)
 }
 function hide(){
  if(videoOpen||!screen||screen==='between'||screen==='final')return;
@@ -561,7 +562,8 @@ function hide(){
  closeSheet()
 }
 function scores(d,c){
- return '<div class="payout"><div>'+food('d')+'<span>Драники<b>'+d+'</b></span></div><div>'+food('c')+'<span>Пряники<b>'+c+'</b></span></div></div>'
+ const rewardButton=(type,label,value)=>'<button type="button" data-dish="'+type+'" aria-expanded="false" aria-controls="delivery" aria-label="'+label+' '+value+'. Показать коробку и видеорецепт">'+food(type)+'<span>'+label+'<b>'+value+'</b></span></button>';
+ return '<div class="payout">'+rewardButton('d','Драники',d)+rewardButton('c','Пряники',c)+'</div>'
 }
 function finishLevel(silent=false){
  if(!silent)sfx(level===lastPage?'win':'stage');
@@ -699,6 +701,7 @@ async function loadLeaders(key){
 }
 $('leaderboard').onclick=()=>leaders('d');
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');changeSound();updateMix();if(sound)sfx('tap',2)};
+document.addEventListener('recipeplaying',e=>{videoOpen=e.detail;updateMix()});
 $('clips').onclick=()=>{
  if((!canPlay()&&(mode!=='lobby'||fetching))||!window.WinterVideos)return;
  videoOpen=true;updateMix();window.Delivery?.close();
@@ -797,7 +800,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=art18#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=box19#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
@@ -953,6 +956,7 @@ function endMatch(s){
  const panel=arena2.querySelector('.duelEnd');duelGrid.parentElement.hidden=true;
  $('whoPlays').textContent='Дуэль завершена';$('seconds').textContent=s.pairs[me]+' : '+s.pairs[other];
  panel.hidden=false;panel.innerHTML='<svg><use href="#i-'+(won?'cup':'star')+'"/></svg><h2></h2><p></p>'+scores(s.scores[me].d,s.scores[me].c)+'<button class="primary" id="requeue">ВСТАТЬ В ОЧЕРЕДЬ</button><button class="secondary" id="backHome">В лобби</button>';
+ window.Delivery?.bindRewards(panel);
  panel.querySelector('h2').textContent=s.winner===-1?'Ничья!':won?'Вы победили!':'Победил соперник';
  panel.querySelector('p').textContent=(s.reason==='timeout'?(won?'Время соперника вышло. ':'Ваше время вышло. '):s.reason==='left'?(won?'Соперник вышел. ':'Вы вышли. '):s.pairs[me]===s.pairs[other]?'При равенстве пар решает сумма угощений. ':'')+'Ваши награды';
  $('backHome').onclick=()=>lobby();$('requeue').onclick=()=>{lobby();moveNet('queue')};

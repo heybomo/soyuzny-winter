@@ -109,3 +109,84 @@
     to { opacity: 1; transform: none }
   }
 }
+
+/* Same interactive rewards on the pause, stage, final and duel result sheets. */
+.payout button[data-dish] {
+  margin:0;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:filter .15s,box-shadow .15s;
+}
+.payout button[data-dish]:is(:focus-visible,[aria-expanded=true]) {
+  outline:2px solid #fff4bb;
+  outline-offset:2px;
+  filter:brightness(1.09);
+}
+.payout button[data-dish] .dish{height:2.99em;width:2.99em}
+.payout button[data-dish] b:after {
+  content:"";
+  display:inline-block;
+  vertical-align:.1em;
+  width:.56em;height:.56em;
+  margin-left:.25em;
+  background:currentColor;
+  clip-path:polygon(24% 4%,96% 50%,24% 96%);
+  filter:drop-shadow(0 1px 2px var(--cash-dark));
+}
+@media(max-width:375px),(max-height:490px) {
+  .payout button[data-dish] .dish{height:2.45em;width:2.45em}
+}
+#delivery .parcel-recipe {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.35em;
+  min-height:40px;
+  border-radius:14px;
+  background:linear-gradient(180deg,#fff29f,#ffbb35);
+  box-shadow:inset 0 2px #fff5b3,0 2px #c46414;
+  padding:6px 5px;
+  margin-top:9px;
+  font-size:clamp(12px,5.4cqw,17px);
+  font-weight:1000;
+  color:#572306;
+  text-shadow:0 1px #fff9;
+  white-space:nowrap;
+}
+#delivery .parcel-recipe svg{width:1.04em;height:1.04em}
+#delivery .parcel-recipe span{font-size:.84em;border-left:1px solid #b2652c85;padding-left:.56em;margin-left:.23em}
+#delivery .parcel-recipe:is(:hover,:focus-visible){filter:brightness(1.1);outline:2px solid #fff;outline-offset:1px}
+#delivery.compact{padding:7px;border-radius:20px}
+#delivery.compact .parcel-info{font-size:12px;line-height:1.1;padding-top:5px}
+#delivery.compact .parcel-label{display:none}
+#delivery.compact .parcel-head{padding-bottom:4px}
+#delivery.compact .parcel-close{height:30px;flex-basis:30px}
+#delivery.compact .parcel-recipe{min-height:33px;margin-top:5px}
+#recipe-player {
+  background:linear-gradient(155deg,#1855ae,#0b2159 82%);
+  color:white;
+  border:2px solid #9edbff;
+  border-radius:24px;
+  width:min(940px,94vw,calc((100svh - 126px) * 1.7778));
+  max-width:96vw;
+  max-height:96svh;
+  padding:0;
+  overflow:auto;
+  box-shadow:inset 0 2px 6px #9bddff5c,0 16px 70px #000836b8;
+}
+#recipe-player::backdrop{background:#010a2bd4;backdrop-filter:blur(6px)}
+.recipe-bar,.recipe-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 10px 18px}
+.recipe-bar h2{font-size:clamp(18px,3vw,26px);text-align:left}
+.recipe-close{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #91c9f8;background:#0b225a}
+.recipe-close:hover{background:#154c94}
+.recipe-close svg{width:21px;height:21px;stroke-width:3}
+#recipe-player video{display:block;width:100%;aspect-ratio:16/9;background:#06143f;object-fit:contain}
+.recipe-bottom{font-size:clamp(12px,2.4vw,15px);padding:12px 16px;color:#bfdbff}
+.recipe-bottom a{color:#ffe187;text-decoration:underline;text-underline-offset:3px}
+@media(max-height:500px){
+ #recipe-player{width:min(94vw,calc((100svh - 95px) * 1.7778));border-radius:16px}
+ .recipe-bar,.recipe-bottom{padding:5px 9px}
+ .recipe-bar h2{font-size:17px}
+ .recipe-close{width:30px;height:30px}
+ .recipe-bottom{font-size:12px}
+}

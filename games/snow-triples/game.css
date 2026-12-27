@@ -329,8 +329,8 @@ h2{font-size:clamp(28px,4vw,37px)}
 #modal[data-screen=leaders] .modalContent,#modal[data-screen=rules] .modalContent{padding-inline:clamp(10px,3.1vw,26px)}
 .modalContent{scrollbar-width:thin;scrollbar-color:#70a2db transparent}
 .payout,.heroes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px auto}
-.payout>div,.heroes>div{display:flex;align-items:center;gap:.54em;justify-content:center;padding:.5em .4em;border-radius:17px;background:#051e5cab;border:1px solid #96cfff42}
-.payout>div{font-size:clamp(13px,3.6vw,16px);text-align:left;font-weight:900}
+.payout>button,.heroes>div{display:flex;align-items:center;gap:.54em;justify-content:center;padding:.5em .4em;border-radius:17px;background:#051e5cab;border:1px solid #96cfff42}
+.payout>button{font-size:clamp(13px,3.6vw,16px);text-align:left;font-weight:900}
 .payout b{display:block;font-size:1.72em;font-weight:1000;line-height:1.04;font-variant-numeric:tabular-nums}
 .payout .dish{width:2.6em;height:2.6em}
 .bank .dish{width:1.6em;height:1.6em;vertical-align:-.46em}
@@ -424,7 +424,7 @@ h2{font-size:clamp(28px,4vw,37px)}
 }
 @media(max-width:395px){
  #modalBody .heroes canvas{width:2em;height:2em}.heroes .dish{width:1.42em;height:1.42em}.heroes>div{gap:.23em}
- .payout .dish{width:2.05em;height:2.05em}.payout>div{gap:.34em}
+ .payout .dish{width:2.05em;height:2.05em}.payout>button{gap:.34em}
  .leaderlist th{font-size:12px}
 }
 @media(max-width:350px){
@@ -463,7 +463,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
 .nicknameBox input,#inviteLink{font:inherit;min-width:0;width:100%;user-select:text;-webkit-user-select:text}
 .nicknameBox input{background:none;color:white;text-align:center;padding:0;border:none;outline:none}
 .nicknameBox svg{width:1em;height:1em;flex:none}
-#foyer :is(.primary,.secondary,.linkbutton),.duelEnd button{margin-top:var(--space,14px);font-size:clamp(16px,min(1.8vw,2.35svh),20px);min-height:clamp(43px,6.1svh,55px);font-weight:950}
+#foyer :is(.primary,.secondary,.linkbutton),.duelEnd>button{margin-top:var(--space,14px);font-size:clamp(16px,min(1.8vw,2.35svh),20px);min-height:clamp(43px,6.1svh,55px);font-weight:950}
 #foyer .primary,.duelEnd .primary{position:relative;overflow:hidden;font-weight:1000;min-height:clamp(49px,7svh,63px);color:#593007;letter-spacing:.01em;text-shadow:0 1px #fff3b1;background:linear-gradient(#fff598,#ffd757 44%,#ffb328);box-shadow:inset 0 2px 0 #fffbd4,inset 0 -3px 0 #f89416,0 4px 0 #b65814,0 8px 16px #2c103899,0 0 18px #ffa93433}
 #foyer .primary:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 41%,#fff8 47%,#fff5 50%,transparent 55%) 125% 0 / 300% 100% no-repeat;animation:cashSheen 5.7s ease-out infinite;pointer-events:none}
 #foyer .secondary{background:linear-gradient(#2c85e6,#12479c);border-color:#97dbff}
@@ -543,7 +543,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
  #prizeLine{font-size:17px}
  #prizeLine .dish{width:2em;height:2em}
  #matchPanel,.duelEnd{padding:14px;border-radius:21px}
- #foyer :is(.primary,.secondary,.linkbutton),.duelEnd button{min-height:39px;font-size:15px;border-radius:13px}
+ #foyer :is(.primary,.secondary,.linkbutton),.duelEnd>button{min-height:39px;font-size:15px;border-radius:13px}
  #duelArena{margin-top:0;--board:min(49vw,calc(100svh - 149px))}
  .duelEnd>svg{display:none}
  #duelActions{margin-top:13px}
@@ -559,7 +559,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
  #duelLine{font-size:11px;padding:.3em}
  .duelist{padding:.26em .32em}
  .duelEnd{padding:10px}
- .duelEnd .payout,.duelEnd button{margin:8px 0 0}
+ .duelEnd .payout,.duelEnd>button{margin:8px 0 0}
 }
 @media(min-aspect-ratio:4/5) and (max-height:360px){#prizeLine{display:none}}
 
@@ -572,7 +572,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
   --cash-gap: min(.36em,calc(var(--board)*.011));
   --cash-label: min(.95em,calc(var(--board)*.04));
 }
-.tally #showD, .payout>div:first-child, .leaderlist [data-sort="d"],
+.tally #showD, .payout>button:first-child, .leaderlist [data-sort="d"],
 .leaderlist .topFood:nth-child(3), .heroes .dish.food-d {
   --cash-light: #fffbc9;
   --cash-rim: #ffd05a;
@@ -585,7 +585,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
   --cash-glow: #ff97294f;
   --cash-copy: #fff4c9;
 }
-.tally #showC, .payout>div:nth-child(2), .leaderlist [data-sort="c"],
+.tally #showC, .payout>button:nth-child(2), .leaderlist [data-sort="c"],
 .leaderlist .topFood:nth-child(4), .heroes .dish.food-c {
   --cash-light: #fff1ff;
   --cash-rim: #ffaffb;
@@ -714,7 +714,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
 }
 
 /* Collecting a reward, learning the hero values and selecting a leaderboard. */
-.payout>div {
+.payout>button {
   position: relative;
   isolation: isolate;
   background:
@@ -737,18 +737,18 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
   background-color: var(--cash-mid);
   filter: saturate(1.1) brightness(1.13);
 }
-.payout>div::before, .payout>div::after {
+.payout>button::before, .payout>button::after {
   content: "";
   position: absolute;
   pointer-events: none;
 }
-.payout>div::before {
+.payout>button::before {
   inset: 1px;
   z-index: -1;
   border-radius: inherit;
   background: linear-gradient(115deg, transparent 40%,#fff5 47%,#fff9 48%,transparent 53%,#fff4 56%,transparent 60%) 120% 50% / 300% 100% no-repeat;
 }
-.payout>div::after {
+.payout>button::after {
   top: -.35em;
   right: .56em;
   width: .86em;
@@ -756,7 +756,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
   background: radial-gradient(closest-side,#fff 30%,var(--cash-light) 70%,var(--cash-rim));
   clip-path: polygon(50% 0,62% 34%,100% 50%,63% 63%,50% 100%,36% 63%,0 50%,36% 34%);
 }
-#modal[data-screen=final] .payout>div {
+#modal[data-screen=final] .payout>button {
   background:
     radial-gradient(ellipse at 23% 50%,#fff7,transparent 36%),
     repeating-conic-gradient(from 13deg at 23% 50%,#fff1 0 6deg, transparent 8deg 20deg),
@@ -765,7 +765,7 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
     0 2px 0 var(--cash-dark),0 .25em 1em var(--cash-glow),0 0 1.3em var(--cash-glow);
 }
 #modal[data-screen=final] .payout b {font-size: 2em;line-height:.96}
-#modal[data-screen=final] .payout>div::after {width:1.26em;height:1.58em;top:-.65em}
+#modal[data-screen=final] .payout>button::after {width:1.26em;height:1.58em;top:-.65em}
 #modalBody .heroes>div:has(.food-d) b {color:#ffdf89}
 #modalBody .heroes>div:has(.food-c) b {color:#ffbaf5}
 .leaderlist [data-sort] {
@@ -787,17 +787,17 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
 }
 .leaderlist tbody tr:first-child .topFood {color:var(--cash-light);text-shadow:0 0 .52em var(--cash-lead)}
 @media (prefers-reduced-motion:no-preference) {
-  .payout>div {animation:cashLift .48s cubic-bezier(.16,.83,.3,1.33) backwards}
-  .payout>div:nth-child(2) {animation-delay:.11s}
-  .payout>div::before {animation:cashSheen 5.2s ease-out .24s infinite}
-  .payout>div::after {animation:cashGlint 3s ease-in-out infinite}
+  .payout>button {animation:cashLift .48s cubic-bezier(.16,.83,.3,1.33) backwards}
+  .payout>button:nth-child(2) {animation-delay:.11s}
+  .payout>button::before {animation:cashSheen 5.2s ease-out .24s infinite}
+  .payout>button::after {animation:cashGlint 3s ease-in-out infinite}
   .payout .dish, .leaderlist [data-sort][aria-pressed=true] .dish {
     animation:cashPrize .64s cubic-bezier(.21,.81,.3,1.21) backwards
   }
   #modal[data-screen=final] .payout b {animation:cashLift .57s cubic-bezier(.16,.83,.31,1.5) .3s backwards}
-  .payout>div:nth-child(2) .dish {animation-delay:.12s}
-  .payout>div:nth-child(2)::before {animation-delay:.63s}
-  .payout>div:nth-child(2)::after {animation-delay:-1.55s}
+  .payout>button:nth-child(2) .dish {animation-delay:.12s}
+  .payout>button:nth-child(2)::before {animation-delay:.63s}
+  .payout>button:nth-child(2)::after {animation-delay:-1.55s}
   .heroes .dish {animation:cashPrize .55s cubic-bezier(.21,.81,.3,1.21) backwards}
   .heroes>div:nth-child(even) .dish {animation-delay:.08s}
   .heroes>div:nth-child(n+5) .dish {animation-delay:.17s}
