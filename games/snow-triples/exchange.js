@@ -3,9 +3,39 @@
   'use strict';
   const storage = 'soyuzny.ny.v1.profile';
   const roster = new Map([[0,'Медведь'],[1,'Зубр'],[8,'Аист'],[9,'Лиса'],[10,'Заяц'],[11,'Манул'],[12,'Снежный барс'],[13,'Амурский тигр']]);
-  const bot = {name:'Манул',avatar:11,bot:true};
-  const item = {d:'драник', c:'пирожное'};
+  const item = {d:'драник', c:'пирожное',p0:'картофель',p1:'лук',p2:'печенье',p3:'какао'};
   const opposite = k => k === 'd' ? 'c' : 'd';
+  // A dish takes two raw units. Repeated deals never increase that value.
+  // A special order can increase it once per stall and four times per victory cycle.
+  const limit=4;
+  const stalls=[
+    {key:'manul',face:11,label:'Манул',order:['c','d',2,4]},
+    {key:'bear',face:0,label:'Медведь',trade:['p0','p1'],cook:['p0','d'],order:['p2','c',1,2]},
+    {key:'bison',face:1,label:'Зубр',trade:['p1','p0'],cook:['p1','d'],order:['d','c',2,4]},
+    {key:'stork',face:8,label:'Аист',trade:['p2','p3'],cook:['p2','c'],order:['p1','d',1,2]},
+    {key:'fox',face:9,label:'Лиса',trade:['p3','p2'],cook:['p3','c'],order:['p0','d',1,2]},
+    {key:'hare',face:10,label:'Заяц',trade:['p0','p2'],cook:['p1','c'],order:['p3','c',1,2]},
+    {key:'leopard',face:12,label:'Барс',trade:['p2','p0'],cook:['p3','d'],order:['d','p2',3,3]},
+    {key:'tiger',face:13,label:'Тигр',trade:['p3','p1'],cook:['p2','d'],order:['c','p1',3,3]}
+  ];
+  let stall=stalls[0];
+  const count=(b,k)=>k[0]==='p'?b.i[Number(k[1])]:b[k];
+  const icon=k=>k[0]==='p'?'<i aria-hidden="true" class="produce '+k+'"></i>':'<i aria-hidden="true" class="ex-food" data-kind="'+k+'"></i>';
+  const limitOrder=(shop)=>{
+    const [from,to,amount,xp]=shop.order;
+    return {id:shop.key+'-order',cost:{[from]:1},reward:{[to]:amount},xp,limited:true};
+  };
+  function repeat(id,from,to,price=1){
+    return {id,cost:{[from]:price},reward:{[to]:1},xp:0,limited:false};
+  }
+  function offers(b) {
+    const list=[limitOrder(stall)];
+    if(stall.trade){
+      list.push(repeat(stall.key+'-trade',...stall.trade,2));
+      list.push(repeat(stall.key+'-cook',...stall.cook,b.discount?2:3));
+    }
+    return list;
+  }
   const clean = text => Array.from(String(text || '').replace(/[^\p{L}\p{M}\p{N} ._-]/gu,'').replace(/ +/g,' ').trim()).slice(0,22).join('');
   let profile = {name:'Снежок', avatar:0};
   try {
@@ -14,20 +44,22 @@
   } catch {}
   let api, net, dialog, draft, target='', give='d', isOnline=false, invitation=false;
   let s={status:'offline',players:[],pending:null}, busy=false, result='', failed=false;
-  let savedFocus, lastActive=false, botN=0, pressedOffer=null;
+  let savedFocus, lastActive=false, pressedOffer=null;
   const $ = id => dialog.querySelector('#ex-'+id);
   const title = (id,value) => {const node=$(id);if(node.textContent!==value)node.textContent=value;};
   const visible = (id,yes) => $(id).hidden=!yes;
   const markup = [
-    '<div class="ex-head"><h2 id="ex-heading">Обмен угощениями</h2><button id="ex-close" class="ex-round" aria-label="Закрыть обмен"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>',
+    '<div class="ex-head"><h2 id="ex-heading">Зимняя ярмарка</h2><button id="ex-close" class="ex-round" aria-label="Закрыть ярмарку"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>',
     '<div id="ex-body">',
-    '<div id="ex-identity" class="ex-row"><span id="ex-avatar" class="ex-face"></span><div class="ex-flex"><div class="ex-caption">Игрок</div><strong id="ex-name"></strong></div><button class="ex-outline" id="ex-edit">Изменить</button></div>',
+    '<div id="ex-identity" class="ex-row"><span id="ex-avatar" class="ex-face"></span><div class="ex-flex"><div class="ex-caption">Игрок<span id="ex-level"></span></div><strong id="ex-name"></strong></div><button class="ex-outline" id="ex-edit">Изменить</button></div>',
     '<form id="ex-profile" class="ex-block" hidden><label for="ex-nick">Ваше имя в игре</label><input id="ex-nick" maxlength="22" required autocomplete="off" spellcheck="false" placeholder="Придумайте ник">',
     '<div id="ex-faces" role="group" aria-label="Выберите персонажа"></div>',
     '<div class="ex-row"><button type="button" class="ex-outline ex-flex" id="ex-cancel">Отмена</button><button type="submit" class="ex-gold ex-flex" id="ex-save">Сохранить</button></div></form>',
     '<div id="ex-trade" class="ex-block">',
     '<div class="ex-stock" aria-label="Ваши запасы"><div><i class="ex-food" data-kind="d"></i><span>Драники</span><strong id="ex-d"></strong></div><div><i class="ex-food" data-kind="c"></i><span>Пирожные</span><strong id="ex-c"></strong></div></div>',
-    '<div id="ex-tabs" role="group" aria-label="С кем обменяться"><button id="ex-bot">С ботом</button><button id="ex-human">С игроком</button></div>',
+    '<div id="ex-pantry" aria-label="Ингредиенты"></div>',
+    '<div id="ex-tabs" role="group" aria-label="С кем обменяться"><button id="ex-bot">Лавки ботов</button><button id="ex-human">С игроком</button></div>',
+    '<div id="ex-stalls" role="group" aria-label="Выберите торговца"></div>',
     '<div id="ex-web" class="ex-block" hidden>',
     '<div id="ex-start" class="ex-block"><p>Позовите друга по ссылке или введите его код. После подключения игрок увидит ваш ник и аватар.</p>',
     '<input aria-label="Приглашение друга" id="ex-invite" placeholder="Код или ссылка, если есть" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="2048">',
@@ -44,7 +76,8 @@
     '<div id="ex-pair"><div><span class="ex-caption">Отдаёте</span><i class="ex-food" id="ex-from-icon"></i><strong id="ex-from"></strong></div>',
     '<button id="ex-flip" class="ex-round" title="Поменять местами" aria-label="Поменять угощения местами"><svg viewBox="0 0 24 24"><path d="M3 8h18l-5-5M21 16H3l5 5"/></svg></button>',
     '<div><span class="ex-caption">Получите</span><i class="ex-food" id="ex-to-icon"></i><strong id="ex-to"></strong></div></div>',
-    '<p id="ex-reason"></p><div class="ex-row"><button id="ex-decline" class="ex-outline ex-flex" hidden>Отклонить</button><button id="ex-action" class="ex-gold ex-flex">Обменять</button></div></div>',
+    '<div id="ex-commands" class="ex-row"><button id="ex-decline" class="ex-outline ex-flex" hidden>Отклонить</button><button id="ex-action" class="ex-gold ex-flex">Обменять</button></div>',
+    '<div id="ex-offers"></div><p id="ex-reason"></p></div>',
     '</div><p id="ex-message" role="status" aria-live="polite"></p></div>'
   ].join('');
   function portrait(node,id) {
@@ -62,12 +95,96 @@
     $('message').classList.toggle('ex-warn',err);
     visible('message',!!text);
   }
+  function makeStalls() {
+    for(let i=0;i<4;i++){
+      const k='p'+i,entry=document.createElement('span');
+      entry.title=item[k];
+      entry.innerHTML=icon(k)+'<b id="ex-'+k+'"></b>';
+      $('pantry').append(entry);
+    }
+    for(const shop of stalls){
+      const button=document.createElement('button');
+      button.dataset.stall=shop.key;
+      button.title=roster.get(shop.face)+' · Бот';
+      button.innerHTML='<span class="ex-face"></span><strong>'+shop.label+'</strong><span class="ex-bot-name">Бот</span>';
+      $('stalls').append(button);
+    }
+  }
+  function orderStatus(order,b){
+    if(order.limited && b.used.includes(order.id))return 'Выполнен';
+    if(order.limited && b.used.length>=limit)return 'Лимит';
+    const [key,qty]=Object.entries(order.cost)[0];
+    const missing=qty-count(b,key);
+    return missing>0?'Нужно ещё '+missing:'';
+  }
+  function drawMarket(b) {
+    for(let i=0;i<4;i++){
+      const k='p'+i;
+      title(k,String(count(b,k)));
+      $(k).parentNode.setAttribute('aria-label',item[k]+' '+count(b,k));
+    }
+    for(const [index,shop] of stalls.entries()){
+      const n=$('stalls').children[index],status=orderStatus(limitOrder(shop),b);
+      portrait(n.firstElementChild,shop.face);
+      n.setAttribute('aria-pressed',String(shop===stall));
+      n.setAttribute('aria-label',n.title+(!status?' · Доступен заказ':''));
+      n.classList.toggle('ex-order-ready',!status);
+      n.classList.toggle('ex-order-done',status==='Выполнен');
+    }
+    title('other-detail','Заказы '+b.used.length+' / '+limit);
+    const rows=offers(b);
+    if(!$('offers').firstChild || $('offers').dataset.shop!==stall.key) {
+      $('offers').dataset.shop=stall.key;
+      $('offers').replaceChildren(...rows.map(order=>{
+        const line=document.createElement('div');
+        line.className='ex-listing'+(order.limited?' ex-special':'');
+        line.innerHTML='<div class="ex-proposal"><div></div><span class="ex-arr" aria-hidden="true">→</span><div></div></div><button></button>';
+        return line;
+      }));
+    }
+    rows.forEach((order,i)=>{
+      const row=$('offers').children[i];
+      const [k,amount]=Object.entries(order.cost)[0], [reward,units]=Object.entries(order.reward)[0];
+      const lack=orderStatus(order,b);
+      const field=(id,n)=>'<span>'+icon(id)+'<b>×'+n+'</b></span><small>'+item[id]+'</small>';
+      const arrow=row.firstElementChild;
+      arrow.firstElementChild.innerHTML=field(k,amount);
+      arrow.lastElementChild.innerHTML=field(reward,units);
+      const button=row.lastElementChild;
+      button.dataset.offer=order.id;
+      button.disabled=!!lack;
+      row.classList.toggle('ex-complete',order.limited && b.used.includes(order.id));
+      const badge=order.limited?'<small>+'+order.xp+' XP</small>':b.discount && order.id.endsWith('-cook')?'<small>Торг −1</small>':'';
+      const action=lack || (order.limited?'Выполнить':'Обменять');
+      button.innerHTML='<b>'+action+'</b>'+(lack==='Выполнен'||lack==='Лимит'?'':badge);
+      button.className=order.limited?'ex-gold':'ex-outline';
+      button.setAttribute('aria-label',action+'. Отдать '+item[k]+' ×'+amount+', получить '+item[reward]+' ×'+units+(order.xp?', опыт +'+order.xp:''));
+    });
+    const empty=!(b.c||b.d||b.i.some(Boolean));
+    const text=empty?'Соберите пары в игре, чтобы получить ингредиенты.':
+      b.used.length>=limit?'Все четыре заказа выполнены. Новые появятся после победы.':
+      'Зелёный огонёк отмечает доступный заказ. После победы заказы обновятся.';
+    title('reason',text);visible('reason',true);
+  }
+  function makeDeal(id) {
+    if(isOnline || busy || draft || s.pending)return;
+    const b=api.market();
+    const order=id?offers(b).find(o=>o.id===id):
+      stall.key==='manul'?repeat('manul-'+give,give,opposite(give)):null;
+    if(!order||orderStatus(order,b)){render();return;}
+    const success=api.deal(order)===true;
+    const [reward,n]=Object.entries(order.reward)[0];
+    message(success?'Получено · '+item[reward]+' ×'+n+(order.xp?'   +'+order.xp+' XP':''):'Не удалось обменять. Проверьте запас.',!success);
+    render();
+    $('message').scrollIntoView({block:'nearest'});
+  }
   function render() {
     if(!dialog.open)return;
     const p=s.pending, offline=s.status==='offline', online=isOnline;
     const b=api.balance(), players=s.players||[];
     const peer=players.find(u=>u.code===target) || players[0];
-    const other=online?(p?.player || peer):bot;
+    const market=api.market();
+    const other=online?(p?.player || peer):{avatar:stall.face,name:roster.get(stall.face)};
     if(peer)target=peer.code;
     const outgoing=p && !p.incoming;
     const active=online?p:null;
@@ -75,6 +192,12 @@
     const enough=b[from]>=1;
     portrait($('avatar'),profile.avatar);
     title('name',profile.name);
+    title('level',' · Уровень '+market.level);
+    dialog.classList.toggle('ex-market',!online&&!draft);
+    title('heading',draft?'Профиль игрока':online?'Обмен с игроком':'Зимняя ярмарка');
+    for(const id of ['pantry','stalls','offers'])visible(id,!online);
+    visible('pair',online || stall.key==='manul');
+    visible('commands',online || stall.key==='manul');
     title('d',String(b.d));title('c',String(b.c));
     $('close').disabled=busy;
     $('edit').disabled=!!p;
@@ -88,6 +211,7 @@
     visible('start',offline);
     visible('session',!offline && !p);
     visible('web',online && !p);
+    if(online && offline)title('enable',$('invite').value.trim()?'Подключиться к игроку':'Включить обмен онлайн');
     if(!offline) {
       title('kind',s.internet?'Ваш код':s.status==='connecting'?'Подключение…':'Код для вкладок');
       title('code',s.code);
@@ -103,7 +227,7 @@
       title('other-name',other.name);
       title('tag',online?'Игрок':'Бот');
       $('tag').classList.toggle('ex-human',online);
-      title('other-detail',online?'Код '+other.code:'Мгновенный обмен без сети');
+      title('other-detail',online?'Код '+other.code:'');
       visible('players',online && !p && players.length>1);
       if(online && !p && players.length>1){
         $('players').replaceChildren(...players.map(u=>new Option(u.name+' · '+u.code,u.code)));
@@ -117,13 +241,14 @@
       visible('decline',!!active && !busy);
       visible('action',!outgoing || busy);
       $('action').disabled=busy || !enough || !!outgoing;
-      title('action',busy?'Подтверждаем…':active?'Принять':online?'Предложить':'Обменять');
+      title('action',busy?'Подтверждаем…':active?'Принять':online?'Предложить обмен':'Обменять');
       const hint=busy?'Дождитесь завершения обмена.':
         outgoing?'При закрытии предложение будет отозвано.':
         !enough?(!(b.d||b.c)?'Соберите ингредиенты в игре и приготовьте угощения на «Кухне».':
           active?'Не хватает угощения для обмена.':'Нажмите на стрелки, чтобы поменять угощения местами.'):
         active?'Игрок предлагает вам обмен.':online?'Обмен пройдёт, когда игрок примет предложение.':'';
       title('reason',hint); visible('reason',!!hint);
+      if(!online)drawMarket(market);
     }
     message(result,failed);
   }
@@ -197,11 +322,7 @@
     if(p){if(p.incoming)net.accept(p.id);return;}
     if(api.balance()[give]<1){render();return;}
     if(isOnline){if(target)net.offer(target,give);return;}
-    const get=opposite(give);
-    const id='bot-'+Date.now().toString(36)+'-'+(++botN).toString(36)+'-'+Math.random().toString(36).slice(2,10);
-    const done=api.swap(give,get,id,{...bot})===true;
-    message(done?'Обмен с ботом состоялся!':'Не удалось обменять. Проверьте запас угощений.',!done);
-    render();
+    makeDeal();
   }
   function close() {
     if(busy || !dialog.open)return;
@@ -222,6 +343,7 @@
     dialog.id='ex-window';dialog.lang='ru';dialog.setAttribute('aria-labelledby','ex-heading');
     dialog.innerHTML=markup;
     document.body.append(dialog);
+    makeStalls();
     for(const [id,name] of roster){
       const option=document.createElement('button');
       option.type='button';option.className='ex-face';option.dataset.pick=id;
@@ -248,6 +370,13 @@
       }
       const node=event.target.closest('button');
       if(!node || node.disabled)return;
+      if(node.dataset.stall && !isOnline && !s.pending){
+        stall=stalls.find(shop=>shop.key===node.dataset.stall);
+        message();render();
+        $('offers').scrollIntoView({block:'nearest'});
+        return;
+      }
+      if(node.dataset.offer){makeDeal(node.dataset.offer);return;}
       if(event.detail && (node.id==='ex-action' || node.id==='ex-decline') &&
         pressedOffer!==null && pressedOffer!==(s.pending?.id||''))return;
       if(draft && node.dataset.pick!==undefined){
@@ -260,6 +389,9 @@
     dialog.addEventListener('keydown',event=>{
       event.stopPropagation();
       if(event.key==='Enter' && event.target===$('input')){event.preventDefault();join(false);}
+    });
+    $('invite').addEventListener('input',()=>{
+      title('enable',$('invite').value.trim()?'Подключиться к игроку':'Включить обмен онлайн');
     });
     $('profile').addEventListener('submit',e=>{e.preventDefault();save();});
     $('players').addEventListener('change',()=>{target=$('players').value;message();render();});
@@ -281,6 +413,7 @@
     if(s.pending || invitation)isOnline=true;
     if(invitation){invitation=false;api.notify?.(s.pending?.incoming?1:0);}
     const b=api.balance();
+    stall=stalls[0];
     give=b.d || !b.c?'d':'c';
     draft=null;
     for(const btn of $('faces').children)portrait(btn,+btn.dataset.pick);
