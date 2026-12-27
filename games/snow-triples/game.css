@@ -994,3 +994,136 @@ body:not(.classic) .scene svg.near,.classic .scene img.near{display:none}
     to { opacity: 1; transform: scale(1) }
   }
 }
+
+/* The logo occupies the clear sky directly above the headline. */
+:root{--logo-width:min(28vw,clamp(158px,calc(31svh - 44px),324px))}
+header{justify-content:flex-end}
+.brand{position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--logo-width);aspect-ratio:352/168;display:block;filter:drop-shadow(0 3px 4px #011344bf);pointer-events:auto}
+.brand::before{display:none}
+header .brand :is(img,video){position:absolute;inset:0;height:100%;width:100%;display:block;max-width:none;object-fit:contain;pointer-events:none}
+@media(min-aspect-ratio:4/5) and (min-height:641px){
+ main{padding-block:calc(var(--logo-width)*.438 + 2px) 9px}
+ body:is([data-mode="solo"],[data-mode="duel"]){--board:min(40vw,calc(78svh - 205px),586px)}
+ body[data-mode="duel"]{--board:min(40vw,calc(78svh - 199px),586px)}
+ #foyer{margin-top:clamp(7px,1.5svh,19px)}
+ header{padding-top:clamp(13px,2.1vw,30px)}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:7/5) and (min-height:641px){
+ body:is([data-mode="solo"],[data-mode="duel"]){--board:min(46vw,calc(78svh - 200px),586px)}
+}
+@media(min-aspect-ratio:4/5) and (max-height:730px) and (min-height:641px){
+ :root{--logo-width:161px}
+ .journey{margin-top:11px}
+ .action{margin-top:16px}
+ .tally{margin:9px auto 11px}
+ .tip{margin-top:5px}
+}
+@media (min-aspect-ratio:4/5) and (max-height:640px){
+ :root{--logo-width:min(26vw,26svh)}
+ header{justify-content:flex-end}
+ main{padding-top:calc(var(--logo-width)*.43)}
+ body:is([data-mode="solo"],[data-mode="duel"]){--board:min(49vw,calc(89svh - 144px))}
+ body[data-mode="duel"] #duelArena{--board:min(49vw,calc(89svh - 149px))}
+}
+@media(min-aspect-ratio:4/5) and (max-height:440px){
+ :root{--logo-width:min(24vw,25svh)}
+ body[data-mode="solo"]{--board:min(49vw,calc(89svh - 115px))}
+ body[data-mode="duel"] #duelArena{--board:min(49vw,calc(89svh - 127px))}
+ #foyer{--space:6px}
+ #foyer #playSolo{margin-top:11px}
+}
+@media(max-aspect-ratio:4/5){
+ :root{--logo-width:min(36vw,19svh,212px)}
+ header{padding:max(11px,env(safe-area-inset-top)) 2.2vw 0}
+ .brand{top:env(safe-area-inset-top)}
+ nav{width:100%;gap:1vw;justify-content:flex-end}
+ #settings{margin-left:auto}
+ #leaderboard,.round{width:min(8vw,42px)}
+ body[data-mode="solo"]{--logo-width:min(31vw,17svh,212px)}
+ body[data-mode="solo"] :is(#leaderboard,nav .round){width:min(7.5vw,41px);font-size:min(3.2vw,17px)}
+ body[data-mode="solo"] nav{gap:.65vw}
+ .lucky{top:calc(max(56px,env(safe-area-inset-top) + 52px) + 1vw)}
+ #preferences{top:max(60px,calc(env(safe-area-inset-top) + 48px))}
+}
+@media(max-aspect-ratio:4/5) and (min-width:500px){
+ :root,body[data-mode="solo"]{--logo-width:min(32vw,17svh,192px)}
+ .lucky{top:7svh}
+}
+@media(min-aspect-ratio:4/5) and (max-width:855px) and (min-height:641px){
+ body[data-mode="solo"] nav .round,body[data-mode="solo"] nav #leaderboard{width:clamp(24px,3.8vw,32px);font-size:12px}
+ body[data-mode="solo"] nav{gap:.55vw}
+}
+@media(max-height:360px) and (min-aspect-ratio:4/5){
+ #matchPanel{padding:10px 12px}
+ #foyer :is(.primary,.secondary,.linkbutton){min-height:34px}
+}
+
+/* Compact comic prompts above each host. */
+#touchScene .meme-chip{pointer-events:auto;cursor:pointer}
+.meme-pic{display:none}
+.mascot-tale.minimal-meme :is(.meme-next,b,.meme-pic),.mascot-tale[data-tail="none"]::after{display:none!important}
+.mascot-tale.minimal-meme{padding:.32em .45em!important}
+.mascot-tale.minimal-meme .meme-punch{font-size:1em}
+@media(min-aspect-ratio:4/5) and (min-width:1000px) and (min-height:690px){
+ .mascot-tale:not(.tale-short){padding-left:4.7em}
+ .mascot-tale:not(.tale-short) .meme-pic{display:block;width:3.72em;height:3.55em;position:absolute;left:.55em;top:50%;translate:0 -50%;border:2px solid white;box-shadow:0 2px 6px #0003;border-radius:1em;rotate:-6deg}
+}
+.companion:hover:after,.companion:focus-visible:after{display:none!important}
+.meme-chip{pointer-events:none;position:absolute;top:-2%;left:50%;translate:-50% -100%;display:flex;align-items:center;gap:.31em;padding:.35em .79em .39em .39em;white-space:nowrap;line-height:1.04;background:linear-gradient(180deg,#fff,#e4f6ff);color:#103986;border:2px solid #fff;box-shadow:0 3px 0 #5099eb,0 6px 15px #03174f8c;letter-spacing:-.02em;border-radius:99px;font-size:clamp(14px,min(1.34vw,2.1svh),21px);font-weight:1000;transition:scale .18s,filter .18s;transform-origin:center 100%}
+.meme-chip:after{position:absolute;top:calc(100% - 5px);left:48%;content:"";width:.7em;height:.7em;rotate:45deg;border-radius:0 0 .11em;background:#e4f6ff;box-shadow:2px 2px 0 #5099eb}
+.meme-chip svg{flex:none;display:block;width:1.65em;height:1.65em;rotate:-10deg;filter:drop-shadow(0 1px 1px #70492066)}
+.companion:hover .meme-chip,.companion:focus-visible .meme-chip{scale:1.1;filter:brightness(1.045);background:#fff5be}
+.companion:active .meme-chip{scale:.95}
+body.tale-live .meme-chip,body:has(.scene .cheer:not([hidden])) .meme-chip{visibility:hidden}
+body:has(.mascot-tale[data-side="0"]:not([hidden])) #companion1 .meme-chip,body:has(.mascot-tale[data-side="1"]:not([hidden])) #companion0 .meme-chip{visibility:visible}
+@media(min-aspect-ratio:4/5){
+ #touchScene .companion{border-radius:8% 8% 38% 38%}
+ #touchScene .companion::before{content:'';position:absolute;left:19%;right:19%;height:4.5em;bottom:100%;border-radius:2em}
+}
+@media(prefers-reduced-motion:no-preference){
+ .meme-chip{animation:inviteSmile 5.6s ease-in-out infinite}
+ #companion1 .meme-chip{animation-delay:-2.8s}
+ .companion:hover .meme-chip svg{animation:tinyChuckles .42s ease-in-out 2}
+ @keyframes inviteSmile{0%,9%,100%{transform:none}3%{transform:translateY(-4px) rotate(2deg)}6%{transform:translateY(-1px) rotate(-1deg)}}
+ @keyframes tinyChuckles{50%{rotate:12deg;scale:1.14}}
+}
+.mascot-tale{pointer-events:auto;cursor:pointer;padding:.61em .86em .5em;text-wrap:balance;font-size:16px}
+.mascot-tale b{font-size:.73em;letter-spacing:.02em;line-height:1.08}
+.meme-setup,.meme-punch{display:block}
+.meme-setup{font-weight:850;font-size:.88em;color:#3a4675;line-height:1.13}
+.meme-punch{font-weight:1000;letter-spacing:-.02em;color:#102659;font-size:1.09em;line-height:1.065;margin-top:.18em}
+.meme-next{border-radius:2em;background:#143d90;color:#fff;padding:.35em .95em;margin-top:.5em;display:inline-flex;align-items:center;justify-content:center;gap:.32em;font-size:max(12px,.72em);font-weight:1000}
+.meme-next:after{content:"";width:.57em;height:.57em;border:1.5px solid white;border-left-color:transparent;border-radius:50%;rotate:26deg}
+.meme-next:hover,.meme-next:focus-visible{background:#215bc9}
+.mascot-tale.tale-short .meme-next{padding:.25em .6em;margin-top:.38em;font-size:11.5px}
+.tale-slip .meme-punch{font-size:1.03em}
+@media(max-aspect-ratio:4/5){
+ .meme-chip{top:103%;left:50%;font-size:clamp(11px,3.2vw,15px);padding:.21em .56em .24em .2em;gap:.18em;translate:-50% -12%;border-width:1.3px;box-shadow:0 2px 0 #5099eb,0 4px 10px #03174f88}
+ .meme-chip:after{top:-.26em;rotate:225deg;box-shadow:none;background:#fff}
+ .meme-chip .meme-prompt{display:none}
+ .meme-chip b{text-transform:capitalize}
+ .meme-chip svg{height:1.42em;width:1.42em}
+ #touchScene .companion:before{content:'';position:absolute;left:8%;right:8%;top:89%;height:2.7em}
+ .tale-inset .lucky{visibility:hidden}
+ .mascot-tale.tale-short{padding:.4em .47em}
+}
+@media(max-height:780px) and (max-aspect-ratio:4/5){
+ .meme-chip{top:95%}
+}
+@media(max-height:580px) and (max-aspect-ratio:4/5){
+ .meme-chip{top:89%;font-size:10px}
+ .mascot-tale.tale-short .meme-next{display:none}
+}
+@media(min-aspect-ratio:4/5) and (max-height:640px){
+ .meme-chip{top:6%;font-size:12px}
+ .meme-chip .meme-prompt{display:none}
+ .meme-chip b{text-transform:capitalize}
+ .meme-chip svg{height:1.5em;width:1.5em}
+ .mascot-tale.tale-short .meme-next{display:none}
+}
+@media(min-aspect-ratio:4/5) and (max-height:440px){
+ .meme-chip{font-size:10.5px;top:7%}
+}
+@media(max-height:700px) and (min-aspect-ratio:4/5){
+ body:is([data-mode="lobby"],[data-mode="wait"]) #foyer{z-index:2}
+}

@@ -9,9 +9,9 @@
 <meta name="description" content="Новогодняя игра телеканала «Союзный». Пройдите семь уровней, соберите драники и пряники и попадите в топ-50.">
 <title>Снежные пары — СОЮЗНЫЙ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230064ce'/%3E%3Cpath d='M32 6v52M9 19l46 26M9 45l46-26M24 13l8 7 8-7M24 51l8-7 8 7' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="game.css?v=signs16">
-<link rel="stylesheet" href="delivery.css?v=signs16">
-<link rel="stylesheet" href="videos.css?v=signs16">
+<link rel="stylesheet" href="game.css?v=meme17">
+<link rel="stylesheet" href="delivery.css?v=meme17">
+<link rel="stylesheet" href="videos.css?v=meme17">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -46,7 +46,11 @@
 </div>
 <canvas id="flakes" aria-hidden="true"></canvas>
 <header>
- <a class="brand" target="_blank" rel="noopener noreferrer" href="https://soyuzny.media/" aria-label="Телеканал Союзный, на главную"><img src="logo.svg" alt="Союзный"></a>
+ <a class="brand" target="_blank" rel="noopener noreferrer" href="https://soyuzny.media/" aria-label="Телеканал Союзный, на главную">
+  <img id="brandStill" width="352" height="168" src="brand-gold.webp" alt="Союзный">
+  <video id="brandLoop" width="352" height="168" hidden muted loop playsinline disablepictureinpicture preload="none" data-src="brand-warm.webm" aria-hidden="true"></video>
+  <img id="brandWebp" width="220" height="105" hidden data-src="brand-warm.webp" alt="">
+ </a>
  <nav aria-label="Управление игрой">
   <button class="round" id="lobbyButton" aria-label="В лобби" title="В лобби" hidden><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-8H9v8H3Z"/></svg></button>
   <button class="round" id="leaderboard" title="Рейтинг игроков" aria-label="Рейтинг игроков"><svg><use href="#i-cup"/></svg><span>Рейтинг</span></button>
@@ -67,7 +71,7 @@
  <label>Музыка<input type="range" min="0" max="100" step="1" id="musicVol"><output for="musicVol"></output></label>
  <label>Зимний лес<input type="range" min="0" max="100" step="1" id="forestVol"><output for="forestVol"></output></label>
  <label>Эффекты<input type="range" min="0" max="100" step="1" id="sfxVol"><output for="sfxVol"></output></label>
- <p>Нажмите на маскота, звезду или заснеженную ветку в углу и посмотрите, что произойдёт.</p>
+ <p>Жмите на героев за мемами, на звёзды за искрами и на ветки за снежной метелью.</p>
 </aside>
 <div id="touchScene" aria-label="Интерактивная сцена" role="group">
  <button class="companion" id="companion0" aria-label="Спросить у зубра про драники"></button>
@@ -153,8 +157,8 @@
  </div>
 </dialog>
 <noscript>Для игры включите JavaScript в браузере.</noscript>
-<script src="sound.js?v=signs16"></script>
-<script src="delivery.js?v=signs16"></script>
-<script src="videos.js?v=signs16"></script>
-<script src="game.js?v=signs16"></script>
+<script src="sound.js?v=meme17"></script>
+<script src="delivery.js?v=meme17"></script>
+<script src="videos.js?v=meme17"></script>
+<script src="game.js?v=meme17"></script>
 </body></html>

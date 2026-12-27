@@ -149,20 +149,13 @@ function celebrate(id,loot){
  }
 }
 
-// Original design-system signs, in their authored orientation. Only the cap
-// and the cast shadow sit behind the artwork. Never mirror the actual sign.
-const ornamentLayout=[
- [137,91,129,1], [274,79,139,0], [410,92,125,2],
- [78,181,122,0], [211,176,139,2], [349,177,142,1], [476,181,123,0],
- [136,261,148,1], [279,262,151,0], [422,261,148,2]
-];
+// Baked 3D ornaments use the three original signs as textures.
 const svgDefs=document.querySelector('.icons defs');
 function prepGifts(){
  const markup=`
  <linearGradient id="glint" x1="0%" y1="0%" x2="95%" y2="10%"><stop stop-color="#b4651c"/><stop offset=".18" stop-color="#ffdc73"/><stop offset=".33" stop-color="#fffdd5"/><stop offset=".54" stop-color="#f6ad2a"/><stop offset=".87" stop-color="#ffe889"/><stop offset="1" stop-color="#be6112"/></linearGradient>
  <linearGradient id="ribbon" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#ffd151"/><stop offset=".35" stop-color="#fff4b8"/><stop offset=".86" stop-color="#e7951d"/><stop offset="1" stop-color="#8c3306"/></linearGradient>
  <linearGradient id="berry"><stop stop-color="#830a30"/><stop offset=".15" stop-color="#d41138"/><stop offset=".5" stop-color="#f22c49"/><stop offset=".88" stop-color="#b00b2d"/><stop offset="1" stop-color="#6b0724"/></linearGradient>
- <g id="ballcap"><ellipse cx="0" cy="-60" rx="6" ry="9" stroke="#ffe999" fill="none" stroke-width="2.7"/><rect x="-10" y="-57" width="20" height="11" rx="2.8" fill="url(#glint)" stroke="#874917" stroke-width="1"/><path d="M-10 -52H10" stroke="#fff4a9" stroke-width="1.7"/></g>
  <g id="boxbase"><path d="M18 281L68 214H493L542 281V331H18Z" fill="#6d0827" stroke="#ffbf5d" stroke-width="7"/></g>
  <g id="boxfront" stroke-linejoin="round"><path d="M28 306L534 306L515 450Q277 484 46 450Z" fill="url(#berry)" stroke="#5d1230" stroke-width="5"/>
  <path d="M40 423Q278 450 523 423M38 435Q278 462 518 435" fill="none" stroke="#fdd070" stroke-width="4"/>
@@ -178,11 +171,8 @@ function prepGifts(){
  `;
  svgDefs.insertAdjacentHTML('beforeend',markup);
 
- ['mark0.png','mark1.png','mark2.png'].forEach((src,i)=>{
-  const ornament=svgNode('g',{id:'orn-'+i});
-  ornament.append(svgNode('use',{href:'#ballcap'}));
-  ornament.append(svgNode('image',{x:-50,y:-50,width:100,height:100,href:src}));
-  svgDefs.append(ornament)
+ ['ornaments-0.webp','ornaments-1.webp'].forEach((src,i)=>{
+  svgDefs.append(svgNode('image',{id:'ornaments-'+i,x:-20,y:-16,width:600,height:368,href:src}))
  })
 }
 function addGift(actor,id,side,loot){
@@ -201,13 +191,15 @@ function addGift(actor,id,side,loot){
  }
  root.append(use('boxbase'));
  if(!loot){
-  for(const [x,y,diameter,variant] of ornamentLayout){
-   const holder=svgNode('g',{transform:'translate('+(side?560-x:x)+' '+y+') scale('+diameter/100+')'});
-   const gem=use('orn-'+variant);
-   gem.setAttribute('class','ornament');
-   gem.style.filter='drop-shadow(0 3px 0 #03102b57) drop-shadow(0 4px 3px #10072c5c)';
-   holder.append(gem);root.append(holder)
-  }
+  // Back rim, recessed lining, enamel ornaments, then the front lip and paws.
+  const lining=svgNode('g',{class:'gift-interior'});
+  lining.innerHTML='<path d="M22 293L59 166Q63 149 95 141Q281 107 462 139Q496 145 501 164L539 293Z" fill="#68102e" stroke="#ab1838" stroke-width="13"/>'+
+   '<path d="M20 293L59 166Q63 149 95 141Q281 107 462 139Q496 145 501 164L541 293" fill="none" stroke="#ffcf70" stroke-width="4"/>';
+  root.append(lining);
+  const pile=use('ornaments-'+side);
+  pile.setAttribute('class','ornament-pile');pile.setAttribute('data-count','10');
+  pile.style.filter='drop-shadow(0 6px 5px #2606216b)';
+  root.append(pile);
  }else{
    const items=Array(loot.qty).fill(loot.type);
    const layout=[[],[[280,166,337,-4]],[[157,177,280,-10],[399,165,279,8]],[[134,200,246,-15],[284,121,244,4],[423,195,245,12]],
@@ -800,7 +792,7 @@ function waitRoom(state){
  $('waitText').textContent=privateGame?'Отправьте ссылку другу. Игра начнётся, когда он присоединится.':'Как только найдётся второй игрок, дуэль начнётся автоматически.';
  $('sendInvite').hidden=!privateGame;
  $('cancelMatch').textContent=privateGame?'Закрыть приглашение':'Покинуть очередь';
- if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=signs16#invite='+state.invite
+ if(privateGame)$('inviteLink').value=location.origin+location.pathname+'?v=meme17#invite='+state.invite
 }
 async function rpc(op,params={}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8500);
@@ -1060,77 +1052,191 @@ addEventListener('online',()=>{if((mode==='wait'||mode==='duel')&&!fetching&&sna
 
 const scene=document.querySelector('.scene');
 // hero is a portrait index (0–17), the same id used by celebrate().
-function tellTale(kind, count, hero, force = false) {
-  return mascotStories.show(kind, count, hero, force);
+function tellTale(kind, count, hero, force = false, tapped) {
+  return mascotStories.show(kind, count, hero, force, tapped);
 }
 
 const mascotStories = (() => {
-  const lines = {
-    d: [
-      'Драник хрустит. Красться бесполезно!',
-      'Сметана на дранике — съедобный сугроб!',
-      'Как спрятать драник? Под вторым!',
-      'Лук режу, плачу. Драник ем, смеюсь!',
-      'Драник на лопатке освоил сальто!',
-      'Первый драник пробный. И пятый тоже!',
-      'Тёрка гудит. Начался концерт!',
-      'У нас сегодня снег из картошки!',
-      'Хруст на всю кухню! Это я тихонько ем.',
-      'Картошка в мундире? У нас можно без!',
-      'Веточка укропа — ёлка для драника!',
-      'А можно мне добавку до обеда?',
-      'Кто тут румянее? Я или драник?',
-      'Тонкие края у драника так и хрустят!',
-      'Вилка на старте. Драник, берегись!',
-      'Один драник остывает. Второй спасаю!',
-      'Три драника и морковка. Снеговик готов!',
-      'Лук бы тоже тёр картошку, да лап нет!'
+  // Setup and punchline are kept together when moving into a level recap.
+  const cards=[
+    [
+      ["Будильник на март.","Запах пряников разбудил в декабре."],
+      ["Когда в рецепте «мёд на глаз»","Может, всё-таки в тесто?"],
+      ["Мой фитнес-браслет в феврале","«Вы ещё с нами?»"],
+      ["Тесто отдыхает 20 минут","Я с ним. Мы команда."],
+      ["Мёд сам себя не съест","Вызов принят."],
+      ["План на зиму","Шаг 1. Лечь. Шаг 2. Забыл пряник!"],
+      ["Шёл за одной ложкой мёда","Взял половник. Технически ложка."],
+      ["Главное — спать 8 часов","С 8 ноября по 8 марта."],
+      ["Ожидание — медовый пряник","Реальность — я съел мёд на первом шаге."],
+      ["Мама спрятала пряники","Я вышел из спячки. Начался квест."],
+      ["Я в ноябре. Всё, до весны!","Также я через пять минут. А чем это пахнет?"],
+      ["Зима близко.","Пряники ближе. Передай вон тот."]
     ],
-    c: [
-      'Снежинка не тает! Она из глазури.',
-      'У пряника внутри спряталось яблоко!',
-      'Мёд в тесте. Пчёлам за работу пятёрка!',
-      'Аромат корицы добежал до ёлки!',
-      'Глазурью рисую. Ложкой стираю!',
-      'Хочу варежки с таким же узором!',
-      'Пряник на ёлке? Долго не провисит!',
-      'Пряник пахнет праздником. И корицей!',
-      'Узор на прянике можно съесть по лучику!',
-      'Один пряник к чаю. Второй для храбрости!',
-      'Взял бы на память. Но чай уже готов!',
-      'Нос нашёл пряники раньше меня!',
-      'Снег на прянике сладкий. Проверено!',
-      'Пряник круглый. Так проще катить к чаю!',
-      'У нас метель из сахарной пудры!',
-      'Чайник свистит. Тоже хочет пряник!',
-      'Мне кусочек со снежинкой. Всю снежинку!',
-      'Сначала ем узор. А дальше как пойдёт!'
+    [
+      ["Подбросил драник","Ждём. Вы пока чай будете?"],
+      ["Когда в рецепте «слегка прижать»","У вас есть ещё сковородка?"],
+      ["Я тут самый сильный","Пока не просят посолить щепоткой."],
+      ["Первый драник комом.","Второй — в люстру. С третьим будем аккуратнее."],
+      ["Шёл на кухню за водой","Вода со сметаной. И шесть драников."],
+      ["Никто. Абсолютно никто.","Мои рога в гирлянде за месяц до праздника."],
+      ["«Добавь картошки на глаз»","Звоню бабушке по видеосвязи."],
+      ["Когда ты зубр кулинарии","А тёрку держишь вверх ногами."],
+      ["Я просто помешал тесто","Стол сам переехал в гостиную."],
+      ["В лесу — гроза стада","У бабушки — «худой, возьми ещё»."],
+      ["Нельзя просто так взять","И съесть ОДИН драник."],
+      ["Драник упал сметаной вниз.","Это фиаско, братан."]
+    ],
+    [
+      ["Ваш заказ уже в пути","Курьер зимует в Египте."],
+      ["Доставка до двери","Откройте окно. Я у двери сверху."],
+      ["Кто-то открыл сметану","Рейс на юг разворачивается."],
+      ["Моя вторая нога","Уже в очереди за добавкой."],
+      ["«Доставим драники в любое место»","Кто заказал на девятую ёлку?!"],
+      ["Когда тёрка заклекотала","Я на всякий случай ответил."],
+      ["В навигаторе «поверните направо»","А у меня за спиной клин из 40 птиц."],
+      ["История поиска аиста","Как положить драник в клюв и не съесть"],
+      ["Везу вам 10 драников","Осталось 9 минут. И 8 драников."],
+      ["«У вас есть щипцы?»","У меня базовая комплектация."],
+      ["А можно всех посмотреть?","Нет. У вас доставка драников, а не кастинг."],
+      ["Мама, я в телевизоре!","Аист, слезь с антенны. Драники стынут."]
+    ],
+    [
+      ["Я съела только крайние","А средние сами стали крайними!"],
+      ["Честно делим драники.","Тебе один. Мне один. Мне ещё один за математику."],
+      ["Кто съел все драники?","Не знаю. Я тут вообще хвостом прохожу."],
+      ["«Жарьте до золотистого цвета»","Меня позвали как образец."],
+      ["Лайфхак от лисы","Плачешь от лука. Получаешь три драника."],
+      ["Я на кухню ни лапой","Хвост заходил. С ним и говорите."],
+      ["Я оставила тебе половину","Угадай, от какого драника."],
+      ["Уровень скрытности — лиса","Уровень улик — сметана на носу."],
+      ["План идеальный","Ты их отвлекаешь. Я жую."],
+      ["«Где драник со сковородки?»","Он в лучшем месте. Во мне."],
+      ["Я художник. Я так вижу.","На твоей тарелке один драник. На моей — семь."],
+      ["Ваши доказательства?","Сметана на носу? Это снег."]
+    ],
+    [
+      ["Зашёл за картошкой.","Вышел с морковкой. Стабильность."],
+      ["Слух у меня идеальный","Драник пора перевернуть. У соседей."],
+      ["«Взбивайте яйцо минуту»","Я закончил. Миска ещё крутится."],
+      ["Морковка в рецепт не входит?","Фух. А я её уже съел."],
+      ["Поварской колпак для зайца","Пришёл. С двумя рукавами."],
+      ["Я никуда не тороплюсь","Просто обогнал собственную доставку."],
+      ["Посадил укроп","Ну? Ну?! Ладно, сбегаю в магазин."],
+      ["Лёгкий перекус на бегу","Три круга вокруг сковородки."],
+      ["«Дайте драникам остыть»","Уши включены. Турборежим."],
+      ["Фокусник ищет меня в шляпе","А я тут. У вас сметана."],
+      ["Я скорость.","А сметану опять забыл."],
+      ["Я на минуточку на кухню.","Прошло 84 драника…"]
+    ],
+    [
+      ["Тесто подошло","Я попросил его отойти."],
+      ["Моя реакция на пряник","Я в восторге. Это максимум."],
+      ["Не гладь. Ещё раз не гладь.","Чуть левее."],
+      ["У меня всё по плану","Плана нет. Зато есть пряник."],
+      ["Ожидание — пушистый котик","Реальность — шерсть в глазури."],
+      ["Ты не ты, когда голоден","Я поел. Всё равно недоволен."],
+      ["«Ну улыбнись для фото»","Это и есть улыбка."],
+      ["Мой пряник на паспорт","Можно без улыбки? Это семейное."],
+      ["Чихнул в сахарную пудру","С наступающим."],
+      ["Дом, работа, пряник","Уберите второй пункт. Он лишний."],
+      ["Наташ, просыпайся!","Мы уронили все пряники. Вообще все."],
+      ["У меня лапки.","Это уважительная причина не мыть противень."]
+    ],
+    [
+      ["Покорил семь вершин","До полки с мёдом всё ещё нужен стул."],
+      ["Снежный барс в естественной среде","Да, это пакет с мукой."],
+      ["Я замёл все следы на снегу","Про муку забыл."],
+      ["Я в горах. «Кому пряник?»","Эхо. «Мне! Мне! Мне!»"],
+      ["Рецепт — мука горкой","Я уже на вершине. Что дальше?"],
+      ["Доставка в горах бесплатная","Если вы снизу. Ловите!"],
+      ["«Не трогай, это на Новый год»","Я просто проверяю, какой сейчас год."],
+      ["Следов не оставил","Корица сдала меня с потрохами."],
+      ["На прянике шесть лучей","Было шесть. Теперь пять."],
+      ["Зашёл на кухню бесшумно","Снег с крыши — не очень."],
+      ["Снег в горах выпал.","А нет. Это я миксер с мукой включил."],
+      ["Вижу цель. Не вижу препятствий.","Снимите с меня пакет муки."]
+    ],
+    [
+      ["Я гроза тайги","А за ушком почешешь?"],
+      ["Это не я рычу","Это живот. Я сам его боюсь."],
+      ["«Нарисуй снежинку глазурью»","Опять полоски. Ну гены."],
+      ["Поставил ловушку на сладкоежку.","Сижу в ней. Пряник вкусный."],
+      ["Дрессирую пряники","Команду «лежать» освоили все."],
+      ["Кто тут съел пряник?","Иду по следу. Так… Это опять я."],
+      ["Папа научил рычать","Бабушка научила не за столом."],
+      ["Любимый сериал","«Пряники в духовке». Жду второй противень."],
+      ["Купили пижаму в полоску","Как понять, я уже одет?"],
+      ["Я серьёзный хищник","Бегу на звук открытого варенья."],
+      ["Какой ты сегодня котик?","Амурский. Наелся пряников и застрял в коробке."],
+      ["Никто. Вообще никто.","Я в три ночи. А что, если сбросить пряник со стола?"]
     ]
-  };
-  const aliases = { bear:0, bison:1, zubr:1, stork:8, fox:9, hare:10, rabbit:10,
-    manul:14, leopard:12, 'snow-leopard':12, tiger:13, 'amur-tiger':13 };
-  const bags = { d:[], c:[] }, previousLine = { d:null, c:null };
-  function draw(kind) {
-    const bag = bags[kind];
-    if (!bag.length) {
-      bag.push(...lines[kind]);
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bag[i], bag[j]] = [bag[j], bag[i]];
+  ];
+  const bags=cards.map(()=>[]),lastMeme=[];
+  function draw(hero){
+    const bag=bags[hero],list=cards[hero];
+    if(!bag.length){
+      bag.push(...list);
+      for(let i=bag.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]
       }
-      const end = bag.length - 1;
-      if (bag[end] === previousLine[kind]) [bag[0], bag[end]] = [bag[end], bag[0]];
+      if(!lastMeme[hero]){
+        // Open with a familiar format, then deal the rest without replacement.
+        const first=bag.indexOf(list.at(Math.random()<.5?-1:-2));
+        [bag[first],bag[bag.length-1]]=[bag.at(-1),bag[first]];
+      }else if(bag.at(-1)===lastMeme[hero])[bag[0],bag[bag.length-1]]=[bag.at(-1),bag[0]];
     }
-    return previousLine[kind] = bag.pop();
+    return lastMeme[hero]=bag.pop()
+  }
+  // Pair the punchline with an expression from the original portrait sheet.
+  const reactions={
+   0:[16,6,2,4,0,6,4,0,6,2,16,4],
+   1:[3,7,3,7,5,17,3,1,7,5,1,3],
+   5:[11,11,14,15,11,11,11,11,15,14,15,11]
+  };
+  function reactionFor(record){
+   const hero=species[record.id];
+   return reactions[hero]?.[cards[hero].indexOf(record.text)]??record.id
+  }
+  function paintMeme(elem,[tease,punchline]){
+   const setup=document.createElement('span'),reaction=document.createElement('strong');
+   setup.className='meme-setup';reaction.className='meme-punch';
+   setup.textContent=tease;reaction.textContent=punchline;
+   elem.replaceChildren(setup,reaction);
+   if(elem===words&&current){
+    const pic=reactionFor(current);
+    copyPhoto(pic,reactionPic);reactionPic.style.background=art[pic][1];
+   }
   }
 
+  const aliases = { bear:0, bison:1, zubr:1, stork:8, fox:9, hare:10, rabbit:10,
+    manul:14, leopard:12, 'snow-leopard':12, tiger:13, 'amur-tiger':13 };
   const bubble = document.createElement('div');
   bubble.className = 'mascot-tale';
   bubble.hidden = true;
   bubble.setAttribute('role','status');
   bubble.setAttribute('aria-atomic','true');
   const speaker = document.createElement('b'), words = document.createElement('span');
-  bubble.append(speaker, words);
+  const nextMeme=document.createElement('button');
+  nextMeme.className='meme-next';
+  nextMeme.textContent='Ещё мем';
+  nextMeme.type='button';
+  const reactionPic=document.createElement('canvas');
+  reactionPic.className='meme-pic';reactionPic.setAttribute('aria-hidden','true');
+  bubble.append(reactionPic,speaker,words,nextMeme);
+  nextMeme.onclick=()=>{
+    if(!current)return;
+    const {side,id,kind}=current;
+    sfx('hero',species[id]);show(kind,0,id,true,side);
+    if(!reduced.matches)words.animate([{opacity:.55,scale:.94},{opacity:1,scale:1}],{duration:225});
+    if(!bubble.hidden&&nextMeme.matches(':focus-visible'))nextMeme.focus({preventScroll:true})
+  };
+  bubble.onclick=e=>{if(e.target!==nextMeme)nextMeme.click()};
+  document.addEventListener('pointerdown',e=>{
+    if(current&&!bubble.contains(e.target)&&!e.target.closest('.companion'))hide()
+  },true);
+  bubble.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();hide()}});
+
   document.body.append(bubble);
   let current = null, expiry, frameId;
   function hide() {
@@ -1153,7 +1259,7 @@ const mascotStories = (() => {
     const brandBox = brand && rect(brand), navBox = nav && rect(nav);
     const portrait = matchMedia('(max-aspect-ratio:4/5)').matches;
     const order = [current.side, 1-current.side];
-    if (!portrait && h <= 480 && navBox && navBox.height > navBox.width) order.sort((a,b) => b-a);
+
     bubble.hidden = false;
     document.body.classList.toggle('tale-inset', portrait);
     for (const side of order) {
@@ -1164,22 +1270,23 @@ const mascotStories = (() => {
         left = Math.max(5, Math.min(hosts[0].right-4, w*.28));
         right = Math.min(w-5, Math.max(hosts[1].left+4, w*.72));
         top = Math.max(brandBox?.bottom || 0, navBox?.bottom || 0) + 5;
-        bottom = Math.min(column?.top || h, host.bottom) - 6;
+        const progress=central?.querySelector('.journey');
+        bottom = Math.min((progress?rect(progress).top:column?.top) || h, host.bottom) - 5;
       } else {
         left = side ? Math.max(column?.right+12 || 0, w*.61) : 10;
         right = side ? w-10 : Math.min(column?.left-12 || w, w*.39);
         top = 9;
-        const obstacle = side ? navBox : brandBox;
+        const obstacle = side ? navBox : null;
         if (obstacle && obstacle.width && obstacle.height) {
           if (side && obstacle.height > obstacle.width) right = Math.min(right,obstacle.left-8);
           else top = Math.max(top,obstacle.bottom+9);
         }
         bottom = Math.min(h-6, host.top + host.height*.085);
       }
-      const width = Math.min(310, Math.floor(right-left));
+      let width = Math.min(344, Math.floor(right-left));
       if (width < 108 || bottom-top < 30) continue;
-      const small = portrait || width < 203 || bottom-top < 82;
-      bubble.classList.toggle('tale-short',small);
+      const small = portrait || width < 203 || bottom-top < 105;
+      bubble.classList.toggle('tale-short',small);bubble.classList.remove('minimal-meme');
       bubble.style.width = width+'px';
       const size = Math.round(bound(portrait ? w*.036 : w*.014, 13, portrait ? 18 : 20));
       let fs = size;
@@ -1187,7 +1294,17 @@ const mascotStories = (() => {
         bubble.style.fontSize = fs+'px';
         if (bubble.offsetHeight <= bottom-top) break;
       }
-      if (fs < 11) continue;
+      if(fs<11){
+        bubble.classList.add('minimal-meme');
+        const extra=portrait?Math.min(w-18,Math.max(width,w*.58)):width;
+        bubble.style.width=extra+'px';
+        if(portrait){left=(w-extra)/2;right=w-left;width=extra}
+        for(fs=size;fs>=11;fs--){
+          bubble.style.fontSize=fs+'px';
+          if(bubble.offsetHeight<=bottom-top)break;
+        }
+        if(fs<11)continue
+      }
       const bh = bubble.offsetHeight;
       const anchor = host.left + host.width*(side ? .44 : .56);
       const x = bound((portrait ? w*.5 : anchor)-width*.5, left, right-width);
@@ -1198,11 +1315,13 @@ const mascotStories = (() => {
       bubble.style.top = Math.round(y)+'px';
       return;
     }
-    bubble.hidden = true;
-    document.body.classList.remove('tale-inset');
+    // In a split-screen window, keep the full joke readable above the board.
+    bubble.classList.add('minimal-meme');
+    bubble.style.cssText='font-size:13px;width:'+Math.min(340,w-16)+'px;left:'+Math.max(8,(w-340)/2)+'px;top:'+Math.round((navBox?.height<100?navBox?.bottom:0)+6)+'px';
+    bubble.dataset.tail='none';
   }
 
-  function show(kind, count, hero, force) {
+  function show(kind, count, hero, force, tapped) {
     if (kind !== 'd' && kind !== 'c') return false;
     if (!force && (!Number.isInteger(count) || count < 2 || count % 2)) {
       hide();
@@ -1213,14 +1332,14 @@ const mascotStories = (() => {
     if (!Number.isInteger(id) || !heroes[species[id]]) return false;
     hide();
     const match = actors.findIndex(a => Number(a.dataset.id) === id % 16);
-    const side = match >= 0 && actors[0].dataset.id !== actors[1].dataset.id ? match : kind === 'd' ? 0 : 1;
-    current = {id, kind, side, name: heroes[species[id]][0], text: draw(kind)};
-    speaker.textContent = current.name;
-    words.textContent = current.text;
+    const side = tapped ?? (match >= 0 && actors[0].dataset.id !== actors[1].dataset.id ? match : kind === 'd' ? 0 : 1);
+    current = {id, kind, side, name: heroes[species[id]][0], text: draw(species[id])};
+    speaker.textContent = current.name; bubble.dataset.side=side;bubble.classList.toggle('by-tap',force);
+    paintMeme(words,current.text);
     bubble.dataset.treat = kind;
     document.body.classList.add('tale-live');
     place();
-    expiry = setTimeout(hide, 4600);
+    expiry = setTimeout(hide, force?7800:5500);
     return true;
   }
 
@@ -1237,10 +1356,10 @@ const mascotStories = (() => {
     slip.className = 'tale-slip';
     slip.dataset.treat = record.kind;
     pic.setAttribute('aria-hidden','true');
-    pic.style.background = art[record.id][1];
-    copyPhoto(record.id,pic);
+    const expression=reactionFor(record);pic.style.background = art[expression][1];
+    copyPhoto(expression,pic);
     name.textContent = record.name;
-    copy.append(name,document.createTextNode(record.text));
+    const line=document.createElement('span');paintMeme(line,record.text);copy.append(name,line);
     slip.append(pic,copy);
     const payout = content.querySelector('.payout');
     if (payout) payout.after(slip); else content.prepend(slip);
@@ -1315,7 +1434,7 @@ function placeFriends(){
   const width=Math.min(right-x,limit);
   Object.assign(el.style,{top:(b.top+b.height*.073)+'px',left:(side?right-width:x)+'px',width:width+'px',height:(b.height*(small?.66:.74))+'px'});
   const hero=heroes[species[+host.dataset.id]];if(!hero)continue;
-  el.title=hero[0]+(hero[1]==='d'?' расскажет о драниках':' расскажет о пряниках');
+  el.title=hero[0]+' шутит. Нажмите, чтобы увидеть мем';
   el.setAttribute('aria-label',el.title)
  }
 }
@@ -1326,9 +1445,60 @@ function iceDust(x,y,n,base,star=false){
   pieces.push({x:x+Math.cos(a)*7,y:y+Math.sin(a)*7,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-(star?70:180),t:0,life:.5+Math.random()*.75,r:2+Math.random()*(star?7:4),spark:i%4!==1,spin:(Math.random()-.5)*8,angle:a,c:['#fff',base,'#fff8cd','#b9efff'][i%4]})
  }
 }
+// The same 18-second alpha master as the holiday site, without the empty broadcast canvas.
+function setupLogo(){
+ const logo=$('brandLoop'),still=$('brandStill'),webp=$('brandWebp');
+ let fallback=false,checked=false,ticket=0;
+ const allow=()=>!reduced.matches&&!document.hidden;
+ const show=el=>{for(const node of [logo,still,webp])node.hidden=node!==el};
+ function alternate(){
+  fallback=true;logo.pause();show(still);
+  if(!allow())return;
+  if(!webp.hasAttribute('src'))webp.src=webp.dataset.src;
+  if(webp.complete&&webp.naturalWidth)show(webp)
+ }
+ webp.onload=()=>{if(allow()&&fallback)show(webp)};
+ webp.onerror=()=>show(still);
+ logo.onerror=alternate;
+ logo.onplaying=()=>{
+  if(!allow()||fallback){logo.pause();return}
+  if(!checked){
+   try{
+    const c=document.createElement('canvas');c.width=c.height=2;
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(logo,0,0,2,2,0,0,2,2);
+    if(ctx.getImageData(0,0,1,1).data[3]>160)return alternate()
+   }catch{return alternate()}
+   checked=true
+  }
+  show(logo)
+ };
+ function sync(){
+  const stamp=++ticket;
+  if(!allow()){
+   logo.pause();show(still);webp.removeAttribute('src');return
+  }
+  if(fallback||!logo.canPlayType('video/webm; codecs="vp9"'))return alternate();
+  if(!logo.hasAttribute('src'))logo.src=logo.dataset.src;
+  logo.muted=true;
+  logo.play().catch(err=>{if(stamp===ticket&&err.name!=='AbortError')alternate()});
+ }
+ reduced.addEventListener?.('change',sync);document.addEventListener('visibilitychange',sync);
+ addEventListener('pageshow',sync);sync()
+}
+
+function setupMemeChips(){
+ const grin='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ffcf32" stroke="#fff4b1" stroke-width="2"/><path d="M7.5 13l4-2.6.9 3.4m12.1-.8-4-2.6-.9 3.4" stroke="#542708" stroke-width="2.3" fill="none"/><path d="M6.5 17Q16 19 25.5 17Q23 27 16 26Q8.6 26 6.5 17Z" fill="#592415" stroke="#592415" stroke-width="1"/><path d="M12 24Q16 20 20 24Q16 27 12 24" fill="#ff7c84" stroke="none"/><path d="M3 16Q-2 21 3 21Q7 21 5 15ZM29 16Q34 21 29 21Q25 21 27 15Z" fill="#39ccff" stroke="#a2f8ff" stroke-width="1"/></svg>';
+ for(const side of [0,1]){
+  const el=$('companion'+side);
+  el.innerHTML='<span class="meme-chip" aria-hidden="true">'+grin+'<span><span class="meme-prompt">'+(side?'Жми за ':'Хочешь ')+'</span><b>мем</b><span class="meme-prompt">'+(side?'ом!':'?')+'</span></span></span>';
+  el.setAttribute('aria-haspopup','false');
+ }
+}
+
 function setupScene(){
+ setupMemeChips();
  sceneStyle(get('backdrop','tale'));placeFriends();updateMix();
- new ResizeObserver(placeFriends).observe(scene);
+ new ResizeObserver(placeFriends).observe(scene);addEventListener('resize',placeFriends);
  for(const actor of actors)new MutationObserver(placeFriends).observe(actor,{attributes:true,attributeFilter:['data-id']});
  for(const side of [0,1]){
   const face=$('companion'+side),spark=$('spark'+side),star=$('star'+side);
@@ -1336,7 +1506,7 @@ function setupScene(){
    if(videoOpen||screen||mode==='solo'&&locked)return;
    const actor=actors[side],id=Number(actor.dataset.id),key=species[id];
    clearTimeout(cheerTimer);quote.hidden=true;
-   sfx('hero',key);tellTale(heroes[key][1],0,id,true);
+   sfx('hero',key);tellTale(heroes[key][1],0,id,true,side);
    const b=face.getBoundingClientRect();iceDust(b.left+b.width*(side?.25:.75),b.top+b.height*.64,12,'#ffc549',true);
    if(!reduced.matches)actor.querySelector('.gift')?.animate([{translate:'0 0'},{translate:'0 -18px',offset:.32},{translate:'0 0'}],{duration:520,easing:'ease-in-out'})
   };
@@ -1454,7 +1624,7 @@ function loadImage(image,src){
 Promise.all([loadImage(asset,PORTRAITS),...atlas.map((im,i)=>loadImage(im,sheetURLs[i]))]).then(()=>{
  prepGifts();for(let i=0;i<art.length;i++)sprites.push(makePortrait(i));
  changeSound();snow();restore();
- setupModes();setupScene();
+ setupModes();setupScene();setupLogo();
  addEventListener('hashchange',()=>{if(mode==='wait'||mode==='duel'||locked)return;if(codeInLink())lobby('',codeInLink());else if(location.hash==='#leaders')leaders('d')})
 }).catch(err=>{console.error(err);$('tip').textContent='Не удалось загрузить игру. Обновите страницу.'});
 })();
